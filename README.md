@@ -120,6 +120,19 @@ This repo ships with agent instructions and skills that work with Antigravity (o
 - **`.agents/skills/daily-briefing/`**: Upserting today's and tomorrow's `Training Coach` all-day briefing events on Google Calendar.
 - **`automations/daily_sync.md`**: Zero-touch scheduled runbook (recommended 3x daily) that syncs all data, regenerates reports, updates calendar briefings, and runs a full check-in on Sunday evenings.
 
+### Scheduled Automation Prompt
+
+Use a prompt like the following when setting up a recurring automation (e.g. 3x daily at 4:00 AM, 12:00 PM, and 8:00 PM in your local timezone), replacing `<workspace>` with the directory containing both repos:
+
+```text
+Scheduled training sync & coaching briefing for <workspace>/training-coach.
+
+In <workspace>/training-coach:
+1. Run `ln -sfn ../training-coach-data/data data`, and run `git pull --rebase` in both `<workspace>/training-coach-data` and `<workspace>/training-coach` to pull the latest version of the repos and runbook.
+2. Read `automations/daily_sync.md` (along with `AGENTS.md`, `data/config.json`, `data/profile.md`, and the active plan in `data/coaching/`) and execute every step in `automations/daily_sync.md` verbatim.
+3. Summarize the results concisely for the user.
+```
+
 ### Remote Automation Sync (Google Drive → GitHub Actions)
 
 If you run `automations/daily_sync.md` in a remote agent environment (e.g. Antigravity Remote) that blocks `git push`, you can sync generated data and reports to your data repo via Google Drive and GitHub Actions:
