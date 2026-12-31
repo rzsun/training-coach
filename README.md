@@ -122,13 +122,14 @@ This repo ships with agent instructions and skills that work with Antigravity (o
 
 ### Remote Automation Sync (Google Drive → GitHub Actions)
 
-If you run `automations/daily_sync.md` in a remote agent environment that blocks `git push`, you can sync generated data and reports to your data repo via Google Drive and GitHub Actions:
+If you run `automations/daily_sync.md` in a remote agent environment (e.g. Antigravity Remote) that blocks `git push`, you can sync generated data and reports to your data repo via Google Drive and GitHub Actions:
 
-1. **Create a Drive sync folder** and set its folder ID as `google.sync_drive_folder_id` in `data/config.json`.
-2. **Create a GCP service account** with the **Google Drive API** enabled (free tier; no billing account required), generate a JSON key, and share the Drive sync folder with the service account email as **Viewer** (`reader`).
-3. **Add GitHub Actions secrets** in your data repo:
+1. **Attach both repos to your remote project:** In your remote project settings (**Resources → Add Resource → GitHub repository**), attach both `training-coach` and your personal data repo (e.g. `your-user/training-coach-data`).
+2. **Create a Drive sync folder** and set its folder ID as `google.sync_drive_folder_id` in `data/config.json`.
+3. **Create a GCP service account** with the **Google Drive API** enabled (free tier; no billing account required), generate a JSON key, and share the Drive sync folder with the service account email as **Viewer** (`reader`).
+4. **Add GitHub Actions secrets** in your data repo:
    - `GCP_SA_KEY`: Contents of the service account JSON key
    - `GDRIVE_SYNC_FOLDER_ID`: Your Drive sync folder ID
-4. **Add a sync workflow** (e.g. `.github/workflows/sync-from-gdrive.yml`) in your data repo on a `schedule` + `workflow_dispatch` trigger that authenticates with `drive.readonly` scope, downloads `training-coach-sync.tar.gz`, validates tar member paths against an allowlist, extracts into the repo root, and commits/pushes changes using `GITHUB_TOKEN`.
+5. **Add a sync workflow** (e.g. `.github/workflows/sync-from-gdrive.yml`) in your data repo on a `schedule` + `workflow_dispatch` trigger that authenticates with `drive.readonly` scope, downloads `training-coach-sync.tar.gz`, validates tar member paths against an allowlist, extracts into the repo root, and commits/pushes changes using `GITHUB_TOKEN`.
 
 When `google.sync_drive_folder_id` is configured, `automations/daily_sync.md` automatically runs `python3 scripts/push_sync_bundle.py`, which bundles only machine-generated files (`data/runs/`, `data/strength/`, `data/health/`, `data/weather/`, `data/coaching/checkin_*.md`, plus `index.html`, `runs/`, `assets/`) so hand-edited files like `data/profile.md`, `data/config.json`, and active training plans are never overwritten.
