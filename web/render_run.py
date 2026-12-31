@@ -417,8 +417,10 @@ def render_run_page(
     {render_topbar("runs", root="../", is_detail=True)}
 
     <header class="hero">
-      <div class="hero-kicker">{esc(date_label)}{f" · {weather_icon}{esc(weather_sub)}" if weather_sub else ""}</div>
-      <h1>{name}</h1>
+      <div class="hero-header">
+        <h1>{name}</h1>
+        <div class="hero-kicker">{esc(date_label)}{f" · {weather_icon}{esc(weather_sub)}" if weather_sub else ""}</div>
+      </div>
       <div class="hero-stats">
         <div class="stat-box">
           <div class="stat-label">Distance</div>

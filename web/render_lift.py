@@ -205,7 +205,6 @@ def render_lifts_index_page(sessions: list[dict[str, Any]], strength_log: dict[s
     {render_topbar("lifts", root="../", is_detail=False)}
 
     <header class="hero">
-      <div class="hero-kicker">Strength Log</div>
       <h1>Lift Reports</h1>
       <div class="hero-stats">
         <div class="stat-box">
@@ -285,9 +284,8 @@ def render_lift_page(sess: dict[str, Any], prev_wk: str | None, next_wk: str | N
     {render_topbar("lifts", root="../", is_detail=True)}
 
     <header class="hero">
-      <div class="hero-kicker">Strength Session · {esc(sess.get('coach') or wk)}</div>
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-        <h1 style="margin:6px 0 0;">{esc(sess.get('label') or f'Week of {wk}')}</h1>
+      <div class="hero-header">
+        <h1>{esc(sess.get('label') or f'Week of {wk}')}</h1>
         {_status_badge(sess)}
       </div>
       <div class="hero-stats">

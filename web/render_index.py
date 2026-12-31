@@ -193,7 +193,6 @@ def render_index_page(runs: list[dict[str, Any]], athlete_name: str) -> str:
   <div class="container">
     {render_topbar("runs", root="../", is_detail=False)}
     <header class="hero">
-      <div class="hero-kicker">Training Log</div>
       <h1>Run Reports</h1>
       <div class="hero-stats">
         <div class="stat-box">

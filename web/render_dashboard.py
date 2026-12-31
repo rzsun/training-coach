@@ -511,7 +511,6 @@ def render_dashboard_page(
     {render_topbar("dashboard", root="", is_detail=False)}
 
     <header class="hero">
-      <div class="hero-kicker">Training Coach</div>
       <h1>Training Dashboard</h1>
       <div class="hero-stats">
         <div class="stat-box">

@@ -169,6 +169,18 @@ a { color: inherit; text-decoration: none; }
   font-weight: 700;
   letter-spacing: -0.02em;
 }
+.hero-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.hero-header h1,
+.hero-header .hero-kicker {
+  margin: 0;
+}
 .hero-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
