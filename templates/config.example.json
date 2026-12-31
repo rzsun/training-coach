@@ -1,0 +1,40 @@
+{
+  "athlete_name": "Your Name",
+  "timezone": "America/New_York",
+  "google": {
+    "healthfit_drive_folder_id": "YOUR_GOOGLE_DRIVE_HEALTHFIT_FOLDER_ID",
+    "strength_sheet_id": "YOUR_GOOGLE_SHEET_SPREADSHEET_ID",
+    "health_metrics_sheet_id": "YOUR_HEALTHFIT_HEALTH_METRICS_SHEET_ID",
+    "training_calendar_id": "YOUR_GOOGLE_CALENDAR_ID",
+    "training_calendar_name": "Training"
+  },
+  "hr_zones_bpm": {
+    "z1_max": 125,
+    "z2_max": 150,
+    "z3_max": 165,
+    "z4_max": 180
+  },
+  "commute_filter": {
+    "enabled": false,
+    "label": "commute",
+    "lat_min": 0.0,
+    "lat_max": 0.0,
+    "lng_min": 0.0,
+    "lng_max": 0.0,
+    "min_local_hour": 15.0
+  },
+  "weather_forecast": {
+    "latitude": null,
+    "longitude": null,
+    "days": 7,
+    "run_window_hours": [6, 20],
+    "thresholds": {
+      "heavy_rain_mm_hr": 4.0,
+      "high_wind_mph": 25.0,
+      "high_gust_mph": 40.0,
+      "dangerous_heat_apparent_f": 100.0,
+      "dangerous_cold_apparent_f": 10.0,
+      "icy_precip_12h_mm": 0.5
+    }
+  }
+}

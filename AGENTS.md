@@ -1,0 +1,28 @@
+# AGENTS.md — Training Coach
+
+Generic running & strength coaching framework backed by Google Workspace (`gdrive`, `gsheets`, `gcalendar`). All athlete-specific config, profile, plans, and logs live under `data/` (override via `TRAINING_COACH_DATA_DIR`), keeping `AGENTS.md`, `.agents/skills/`, and `scripts/` shareable.
+
+## Mode Guardrails
+- **Coaching, check-ins, strength sheet, or calendar briefings:** Use the matching workspace skill (`coaching-checkin`, `strength-sheet`, `daily-briefing`), read only `data/` (`data/profile.md`, `data/config.json`, `data/coaching/`, `data/runs/`, `data/strength/`, `data/health/`, `data/weather/`), and run `scripts/`. **Do not inspect `scripts/` source code** unless a script fails or the user asks for code/workflow changes.
+- **Code, workflow, or structural updates:** Edit `scripts/`, `automations/`, `templates/`, `AGENTS.md`, or `.agents/skills/`. **Do not run data sync scripts or read `data/`** unless needed to check a schema or debug a data issue.
+
+## Google Workspace Scope Guardrails
+- **Drive, Sheets, and Docs:** Only access the HealthFit folder and the explicitly configured Sheet/file IDs in `data/config.json`. If a file, folder, or sheet cannot be found, **do not search, list, or browse** the rest of Google Drive, Sheets, or Docs—stop and ask the user instead.
+- **Calendar:** Only access the explicitly configured training calendar in `data/config.json` (`google.training_calendar_id`). **Do not list, search, or read** other calendars or unrelated events unless the user explicitly asks.
+
+## Git & GitHub Guardrails
+- **Git push:** Always run `gh auth status` before `git push` in any fresh VM or session so the `gh` git credential helper is configured in `~/.gitconfig` (avoids HTTP 403).
+
+## Scripts
+Run from repo root (zero external dependencies; reads `data/config.json`):
+```bash
+python3 scripts/import_fit_files.py --from-gdrive   # Pull new HealthFit .fit runs -> data/runs/activities.json + weekly_summary.csv
+python3 scripts/compute_run_metrics.py              # Compute run metrics (Relative Effort, TRIMP) -> data/runs/run_metrics.{json,csv}
+python3 run_reports/generate.py                     # Generate static HTML run reports (index + per-run pages); --publish to push
+python3 scripts/augment_weather_hr.py               # Fetch Open-Meteo weather -> data/runs/runs_weather_normalized.{csv,json}
+python3 scripts/fetch_weather_forecast.py           # Fetch 7-day Open-Meteo forecast & run feasibility -> data/weather/forecast.json
+python3 scripts/sync_strength.py                    # Sync Google Sheet strength tracker -> data/strength/strength_log.json
+python3 scripts/sync_health.py                      # Sync HealthFit Health Metrics sheet -> data/health/health_metrics.json
+```
+- `normalized_average_heartrate` adjusts raw HR for heat/humidity, time of day, and duration drift; `aerobic_efficiency_normalized = speed_m_per_min / normalized_average_heartrate`.
+- `data/runs/activities.json`, `data/runs/weekly_summary.csv`, and `data/health/health_metrics.json` are sorted **newest-first** (use `head` / leading slice for recent entries, not `tail`).

@@ -1,0 +1,16 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Athlete-specific data (keep in a separate repo / symlink or set TRAINING_COACH_DATA_DIR)
+data
+data/
+
+# Temporary / raw export files
+export_*.zip
+*.zip
