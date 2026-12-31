@@ -323,6 +323,27 @@ def _render_half_splits_section(run: dict[str, Any]) -> str:
     """
 
 
+def _hr_color(hr: float | None, hr_zones: dict[str, Any]) -> str:
+    """Return CSS color var for an average HR value based on configured HR zones."""
+    if hr is None or not hr_zones:
+        return ""
+    z1 = hr_zones.get("z1_max")
+    z2 = hr_zones.get("z2_max")
+    z3 = hr_zones.get("z3_max")
+    z4 = hr_zones.get("z4_max")
+    if z1 and hr <= z1:
+        return "var(--blue)"
+    if z2 and hr <= z2:
+        return "var(--green)"
+    if z3 and hr <= z3:
+        return "var(--amber)"
+    if z4 and hr <= z4:
+        return "var(--accent)"
+    if z4 and hr > z4:
+        return "var(--red)"
+    return ""
+
+
 def render_run_page(
     run: dict[str, Any],
     prev_id: str | None,
@@ -402,6 +423,12 @@ def render_run_page(
             '\n    </section>'
         )
 
+    hr_col = _hr_color(
+        float(run["average_heartrate"]) if run.get("average_heartrate") is not None else None,
+        hr_zones,
+    )
+    hr_val_style = f"font-size:18px;color:{hr_col};" if hr_col else "font-size:18px;"
+
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -451,7 +478,7 @@ def render_run_page(
       <div class="metrics-grid">
         <div class="metric-card">
           <div class="stat-label">Heart Rate</div>
-          <div class="stat-val" style="font-size:18px;">{avg_hr}</div>
+          <div class="stat-val" style="{hr_val_style}">{avg_hr}</div>
           <div class="stat-sub">Max {max_hr}{f" · Norm {hr_norm}" if hr_norm != "—" else ""}</div>
         </div>
         <div class="metric-card">
