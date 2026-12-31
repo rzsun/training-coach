@@ -25,6 +25,7 @@ Execute the daily zero-touch workflow from the repo root, following the rules an
 
 3. **Handle Strength Sheet Action:**
    - Handle `next_action` in `data/strength/strength_log.json` per the `strength-sheet` skill (on Sunday evening, hold or deload if the Full Check-In flagged fatigue/recovery signals). If the sheet was updated, re-run `python3 scripts/sync_strength.py`.
+   - If `google.sync_drive_folder_id` is configured in `data/config.json`, run `python3 scripts/push_sync_bundle.py` to upload the generated data, check-ins, and static run reports tarball to Google Drive (so the data repo's GitHub Action can sync it into git).
 
 4. **Upsert Today's and Tomorrow's Google Calendar Briefings:**
    - Using `timezone`, `google.training_calendar_id`, `google.strength_sheet_id`, and `reports.base_url` from `data/config.json`, build the weekly scorecard (ISO Mon–Sun) from the active plan, `data/runs/runs_weather_normalized.json`, `data/runs/run_metrics.json`, `data/strength/strength_log.json`, `data/health/health_metrics.json`, and `data/weather/forecast.json`.

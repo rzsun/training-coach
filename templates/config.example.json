@@ -3,10 +3,16 @@
   "timezone": "America/New_York",
   "google": {
     "healthfit_drive_folder_id": "YOUR_GOOGLE_DRIVE_HEALTHFIT_FOLDER_ID",
+    "sync_drive_folder_id": "YOUR_OPTIONAL_GDRIVE_SYNC_FOLDER_ID",
     "strength_sheet_id": "YOUR_GOOGLE_SHEET_SPREADSHEET_ID",
     "health_metrics_sheet_id": "YOUR_HEALTHFIT_HEALTH_METRICS_SHEET_ID",
     "training_calendar_id": "YOUR_GOOGLE_CALENDAR_ID",
     "training_calendar_name": "Training"
+  },
+  "reports": {
+    "repo_dir": "../training-coach-data",
+    "github_repo": "your-username/training-coach-data",
+    "base_url": "https://your-username.github.io/training-coach-data"
   },
   "hr_zones_bpm": {
     "z1_max": 125,

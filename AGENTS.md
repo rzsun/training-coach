@@ -23,6 +23,7 @@ python3 scripts/augment_weather_hr.py               # Fetch Open-Meteo weather -
 python3 scripts/fetch_weather_forecast.py           # Fetch 7-day Open-Meteo forecast & run feasibility -> data/weather/forecast.json
 python3 scripts/sync_strength.py                    # Sync Google Sheet strength tracker -> data/strength/strength_log.json
 python3 scripts/sync_health.py                      # Sync HealthFit Health Metrics sheet -> data/health/health_metrics.json
+python3 scripts/push_sync_bundle.py                 # Bundle generated data & run reports -> Google Drive sync folder
 ```
 - `normalized_average_heartrate` adjusts raw HR for heat/humidity, time of day, and duration drift; `aerobic_efficiency_normalized = speed_m_per_min / normalized_average_heartrate`.
 - `data/runs/activities.json`, `data/runs/weekly_summary.csv`, and `data/health/health_metrics.json` are sorted **newest-first** (use `head` / leading slice for recent entries, not `tail`).
