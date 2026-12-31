@@ -100,10 +100,15 @@
       if (iso === selectedDate) classes.push("cal-day-selected");
       if (hasBriefing) classes.push("cal-day-has-briefing");
 
+      function toneStyle(tone) {
+        if (!tone) return "";
+        return ' style="color:var(--' + tone + ');background:var(--' + tone + '-soft);border-left:2.5px solid var(--' + tone + ');"';
+      }
+
       var pills = [];
       runs.forEach(function (r) {
         pills.push(
-          '<a class="cal-pill cal-pill-run" href="runs/' + encodeURIComponent(r.id) + '.html" title="' +
+          '<a class="cal-pill cal-pill-run"' + toneStyle(r.tone) + ' href="runs/' + encodeURIComponent(r.id) + '.html" title="' +
           String(r.name || "Run").replace(/"/g, "&quot;") + '">' +
           '🏃 ' + Number(r.dist || 0).toFixed(1) + ' mi</a>'
         );
@@ -111,7 +116,7 @@
       lifts.forEach(function (l) {
         var wk = l.week_of ? 'lifts/' + encodeURIComponent(l.week_of) + '.html' : 'lifts/index.html';
         pills.push(
-          '<a class="cal-pill cal-pill-lift" href="' + wk + '" title="' +
+          '<a class="cal-pill cal-pill-lift"' + toneStyle(l.tone) + ' href="' + wk + '" title="' +
           String(l.summary || "Strength").replace(/"/g, "&quot;") + '">🏋️ Lift</a>'
         );
       });

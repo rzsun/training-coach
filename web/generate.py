@@ -116,16 +116,31 @@ def main() -> None:
     lifts_by_date = load_strength_lifts(DATA_DIR, briefings)
     lift_sessions, strength_log = load_all_lift_sessions(DATA_DIR)
 
-    # Also surface historical lifts on the calendar
+    # Attach difficulty tone to calendar lifts & surface historical lifts
+    diff_to_tone = {"light": "green", "moderate": "blue", "hard": "amber", "very hard": "red"}
+    tone_by_wk = {
+        str(sess.get("id") or sess.get("week_of") or ""): diff_to_tone.get(
+            str((sess.get("metrics") or {}).get("difficulty") or "").lower(), ""
+        )
+        for sess in lift_sessions
+    }
+    for items in lifts_by_date.values():
+        for item in items:
+            wk_key = str(item.get("week_of") or "")
+            if wk_key in tone_by_wk and tone_by_wk[wk_key]:
+                item["tone"] = tone_by_wk[wk_key]
+
     for sess in lift_sessions:
         if not sess.get("completed") or sess.get("skipped"):
             continue
         d = str(sess.get("date") or "")[:10]
+        sid = str(sess.get("id") or d)
         if d and d not in lifts_by_date:
             lifts_by_date[d] = [{
                 "label": "Lift",
                 "summary": sess.get("coach") or "Strength session",
-                "week_of": str(sess.get("id") or d),
+                "week_of": sid,
+                "tone": tone_by_wk.get(sid, ""),
             }]
 
     copy_static_assets(out_dir)

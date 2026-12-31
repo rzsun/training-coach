@@ -397,12 +397,24 @@ def render_dashboard_page(
     for r in runs:
         ds = str(r.get("date") or "")[:10]
         dist = float(r.get("distance_mi") or 0.0)
+        easy = float(r.get("easy_pct") or 0.0)
+        mod = float(r.get("moderate_pct") or 0.0)
+        hard = float(r.get("hard_pct") or 0.0)
+        tone = ""
+        if easy + mod + hard > 0:
+            if hard >= 25.0 or (hard >= mod and hard >= easy):
+                tone = "red"
+            elif mod >= 30.0 or mod >= easy:
+                tone = "amber"
+            else:
+                tone = "green"
         if ds:
             runs_by_date[ds].append({
                 "id": str(r["id"]),
                 "name": r.get("name") or "Run",
                 "dist": round(dist, 2),
                 "hr": round(float(r["average_heartrate"])) if r.get("average_heartrate") else None,
+                "tone": tone,
             })
             try:
                 rd = datetime.strptime(ds, "%Y-%m-%d").date()
