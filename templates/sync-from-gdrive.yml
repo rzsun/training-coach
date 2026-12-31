@@ -88,11 +88,25 @@ jobs:
               "data/strength/",
               "data/health/",
               "data/weather/",
+              "data/briefings/",
               "data/coaching/checkin_",
               "runs/",
+              "lifts/",
+              "checkins/",
               "assets/",
           )
-          allowed_exact = {"index.html", "data/runs", "data/strength", "data/health", "data/weather", "runs", "assets"}
+          allowed_exact = {
+              "index.html",
+              "data/runs",
+              "data/strength",
+              "data/health",
+              "data/weather",
+              "data/briefings",
+              "runs",
+              "lifts",
+              "checkins",
+              "assets",
+          }
 
           repo_root = Path.cwd().resolve()
           with tarfile.open(tar_path, "r:gz") as tf:
