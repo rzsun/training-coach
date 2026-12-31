@@ -35,12 +35,17 @@ DEFAULT_BUNDLE_NAME = "training-coach-sync.tar.gz"
 
 def _resolve_reports_dir(cfg: dict) -> Path | None:
     repo_dir = cfg.get("reports", {}).get("repo_dir")
-    if not repo_dir:
-        return None
-    p = Path(repo_dir)
-    if not p.is_absolute():
-        p = (ROOT_DIR / p).resolve()
-    return p if p.exists() else None
+    if repo_dir:
+        p = Path(repo_dir)
+        if not p.is_absolute():
+            p = (ROOT_DIR / p).resolve()
+        if p.exists():
+            return p
+    if (DATA_DIR.parent / ".git").exists() and (DATA_DIR.parent / "runs").exists():
+        return DATA_DIR.parent
+    if (ROOT_DIR.parent / "training-coach-data").exists():
+        return ROOT_DIR.parent / "training-coach-data"
+    return None
 
 
 def _collect_paths(cfg: dict) -> list[tuple[Path, str]]:

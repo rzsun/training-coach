@@ -30,7 +30,7 @@ if str(ROOT_DIR) not in sys.path:
 if str(ROOT_DIR / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT_DIR / "scripts"))
 
-from config import RUNS_DIR, load_config
+from config import DATA_DIR, ROOT_DIR, RUNS_DIR, load_config
 from run_reports.data import load_merged_runs
 from run_reports.formatting import trim_gps_polyline  # noqa: F401 (re-exported)
 from run_reports.render_index import render_index_page
@@ -69,7 +69,17 @@ def publish_repo(repo_dir: Path, message: str) -> None:
 def main() -> None:
     cfg = load_config()
     reports_cfg = cfg.get("reports", {})
-    default_out = reports_cfg.get("repo_dir", str(RUNS_DIR.parent / "reports" / "site"))
+    configured_out = reports_cfg.get("repo_dir")
+    if configured_out and Path(configured_out).expanduser().exists():
+        default_out = str(Path(configured_out).expanduser().resolve())
+    elif (DATA_DIR.parent / ".git").exists() and (DATA_DIR.parent / "runs").exists():
+        default_out = str(DATA_DIR.parent.resolve())
+    elif (ROOT_DIR.parent / "training-coach-data").exists():
+        default_out = str((ROOT_DIR.parent / "training-coach-data").resolve())
+    elif configured_out:
+        default_out = configured_out
+    else:
+        default_out = str(RUNS_DIR.parent / "reports" / "site")
 
     parser = argparse.ArgumentParser(description="Generate static HTML run reports.")
     parser.add_argument("--output-dir", default=default_out, help="Directory to write index.html and runs/*.html")
