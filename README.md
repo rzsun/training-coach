@@ -61,6 +61,7 @@ Edit `data/config.json` with your details:
 - `google.strength_sheet_id`: Google Sheet ID for your strength tracker
 - `google.health_metrics_sheet_id`: Google Sheet ID for HealthFit's Health Metrics export
 - `google.training_calendar_id`: Dedicated Google Calendar ID for daily training briefings
+- `google.sync_drive_folder_id` *(optional)*: Google Drive folder ID for uploading `training-coach-sync.tar.gz` (used for remote automation sync via GitHub Actions)
 - `hr_zones_bpm`: Your Z1–Z4 upper bounds (Z5 is above `z4_max`)
 - `commute_filter` *(optional)*: Bounding box & time window to tag commute runs separately from aerobic benchmarks
 - `reports` *(optional)*: Configure static HTML report output and GitHub Pages publishing:
@@ -102,6 +103,9 @@ python3 scripts/fetch_weather_forecast.py
 # 6. Generate static HTML run reports (add --publish to commit & push reports.repo_dir)
 python3 run_reports/generate.py
 python3 run_reports/generate.py --publish
+
+# 7. (Optional) Bundle generated data & reports -> Google Drive sync folder
+python3 scripts/push_sync_bundle.py
 ```
 
 ---
@@ -115,3 +119,16 @@ This repo ships with agent instructions and skills that work with Antigravity (o
 - **`.agents/skills/strength-sheet/`**: Inspecting and updating the Google Sheet strength tracker with double progression.
 - **`.agents/skills/daily-briefing/`**: Upserting today's and tomorrow's `Training Coach` all-day briefing events on Google Calendar.
 - **`automations/daily_sync.md`**: Zero-touch scheduled runbook (recommended 3x daily) that syncs all data, regenerates reports, updates calendar briefings, and runs a full check-in on Sunday evenings.
+
+### Remote Automation Sync (Google Drive → GitHub Actions)
+
+If you run `automations/daily_sync.md` in a remote agent environment that blocks `git push`, you can sync generated data and reports to your data repo via Google Drive and GitHub Actions:
+
+1. **Create a Drive sync folder** and set its folder ID as `google.sync_drive_folder_id` in `data/config.json`.
+2. **Create a GCP service account** with the **Google Drive API** enabled (free tier; no billing account required), generate a JSON key, and share the Drive sync folder with the service account email as **Viewer** (`reader`).
+3. **Add GitHub Actions secrets** in your data repo:
+   - `GCP_SA_KEY`: Contents of the service account JSON key
+   - `GDRIVE_SYNC_FOLDER_ID`: Your Drive sync folder ID
+4. **Add a sync workflow** (e.g. `.github/workflows/sync-from-gdrive.yml`) in your data repo on a `schedule` + `workflow_dispatch` trigger that authenticates with `drive.readonly` scope, downloads `training-coach-sync.tar.gz`, validates tar member paths against an allowlist, extracts into the repo root, and commits/pushes changes using `GITHUB_TOKEN`.
+
+When `google.sync_drive_folder_id` is configured, `automations/daily_sync.md` automatically runs `python3 scripts/push_sync_bundle.py`, which bundles only machine-generated files (`data/runs/`, `data/strength/`, `data/health/`, `data/weather/`, `data/coaching/checkin_*.md`, plus `index.html`, `runs/`, `assets/`) so hand-edited files like `data/profile.md`, `data/config.json`, and active training plans are never overwritten.
