@@ -581,12 +581,6 @@ def render_dashboard_page(
         <h3>🧠 Coaching Notes</h3>
         <ul id="notes-list" class="briefing-list">{notes_html}</ul>
       </div>
-
-      <div class="quick-links">
-        <a class="pill-link" href="runs/index.html">📈 Open Run Reports</a>
-        <a class="pill-link" href="lifts/index.html">🏋️ Open Lift Reports</a>
-        {sheet_link_html}
-      </div>
     </section>
 
     {latest_checkin_html}
