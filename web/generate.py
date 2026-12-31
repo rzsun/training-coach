@@ -117,7 +117,7 @@ def main() -> None:
     lift_sessions, strength_log = load_all_lift_sessions(DATA_DIR)
 
     # Attach difficulty tone to calendar lifts & surface historical lifts
-    diff_to_tone = {"light": "green", "moderate": "blue", "hard": "amber", "very hard": "red"}
+    diff_to_tone = {"light": "blue", "moderate": "green", "hard": "amber", "very hard": "red"}
     tone_by_wk = {
         str(sess.get("id") or sess.get("week_of") or ""): diff_to_tone.get(
             str((sess.get("metrics") or {}).get("difficulty") or "").lower(), ""

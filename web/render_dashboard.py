@@ -407,7 +407,8 @@ def render_dashboard_page(
             elif mod >= 30.0 or mod >= easy:
                 tone = "amber"
             else:
-                tone = "green"
+                zpct = r.get("hr_zone_pct") or {}
+                tone = "blue" if float(zpct.get("z1") or 0.0) > float(zpct.get("z2") or 0.0) else "green"
         if ds:
             runs_by_date[ds].append({
                 "id": str(r["id"]),
