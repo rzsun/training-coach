@@ -98,17 +98,19 @@ def render_weekly_chart_svg(runs: list[dict[str, Any]], weeks: int = 12) -> str:
 
 
 def _hr_zone_accent(r: dict[str, Any]) -> str:
-    """Return CSS color var for a run card's left border: Blue (Z1) -> Green (Z2) -> Amber (Z3) -> Red (Z4-Z5)."""
+    """Return CSS color var for a run card's left border: Blue (Z1) -> Green (Z2) -> Amber (Z3) -> Orange (Z4) -> Red (Z5)."""
     easy = float(r.get("easy_pct") or 0.0)
     mod = float(r.get("moderate_pct") or 0.0)
     hard = float(r.get("hard_pct") or 0.0)
     if easy + mod + hard <= 0:
         return ""
+    zpct = r.get("hr_zone_pct") or {}
+    z4 = float(zpct.get("z4") or 0.0)
+    z5 = float(zpct.get("z5") or 0.0)
     if hard >= 25.0 or (hard >= mod and hard >= easy):
-        return "var(--red)"
+        return "var(--red)" if (z5 >= 10.0 or z5 >= z4) else "var(--accent)"
     if mod >= 30.0 or mod >= easy:
         return "var(--amber)"
-    zpct = r.get("hr_zone_pct") or {}
     z1 = float(zpct.get("z1") or 0.0)
     z2 = float(zpct.get("z2") or 0.0)
     if z1 > z2:

@@ -95,7 +95,9 @@ def difficulty_label(tiered_inol: float) -> str:
         return "Light"
     if tiered_inol < 3.5:
         return "Moderate"
-    if tiered_inol < 5.5:
+    if tiered_inol < 5.0:
+        return "Challenging"
+    if tiered_inol < 7.0:
         return "Hard"
     return "Very Hard"
 

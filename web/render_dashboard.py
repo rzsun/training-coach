@@ -402,12 +402,14 @@ def render_dashboard_page(
         hard = float(r.get("hard_pct") or 0.0)
         tone = ""
         if easy + mod + hard > 0:
+            zpct = r.get("hr_zone_pct") or {}
             if hard >= 25.0 or (hard >= mod and hard >= easy):
-                tone = "red"
+                z4 = float(zpct.get("z4") or 0.0)
+                z5 = float(zpct.get("z5") or 0.0)
+                tone = "red" if (z5 >= 10.0 or z5 >= z4) else "accent"
             elif mod >= 30.0 or mod >= easy:
                 tone = "amber"
             else:
-                zpct = r.get("hr_zone_pct") or {}
                 tone = "blue" if float(zpct.get("z1") or 0.0) > float(zpct.get("z2") or 0.0) else "green"
         if ds:
             runs_by_date[ds].append({

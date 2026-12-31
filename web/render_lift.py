@@ -37,14 +37,16 @@ def _exercise_tier(name: str) -> int:
 
 
 def _difficulty_colors(diff: str) -> tuple[str, str]:
-    """Return (fg_var, bg_var) matching run HR zone scale: Blue -> Green -> Amber -> Red."""
+    """Return (fg_var, bg_var) matching 5-zone HR scale: Blue -> Green -> Amber -> Orange -> Red."""
     d = diff.lower()
     if d == "light":
         return ("var(--blue)", "var(--blue-soft)")
     if d == "moderate":
         return ("var(--green)", "var(--green-soft)")
-    if d == "hard":
+    if d == "challenging":
         return ("var(--amber)", "var(--amber-soft)")
+    if d == "hard":
+        return ("var(--accent)", "var(--accent-soft)")
     if d == "very hard":
         return ("var(--red)", "var(--red-soft)")
     return ("var(--muted)", "var(--surface-2)")
