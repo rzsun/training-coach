@@ -1,0 +1,132 @@
+# Training Coach
+
+An open-source, agent-friendly running & strength coaching framework backed by Google Workspace (`gdrive`, `gsheets`, `gcalendar`) and Open-Meteo.
+
+All scripts use **Python 3 standard library only** (zero external dependencies). Athlete-specific data, configs, logs, and plans live outside the repo (via a gitignored `data/` symlink or `TRAINING_COACH_DATA_DIR`), keeping the framework completely standalone.
+
+## Features
+
+- **Run Sync & Analytics:** Pulls `.fit` files exported by HealthFit from Google Drive, computes Relative Effort, TRIMP, aerobic decoupling, pace/HR efficiency, and route matching.
+- **Weather Normalization & Forecast:** Fetches historical Open-Meteo weather for every run to compute heat/humidity-normalized HR, plus a 7-day run feasibility forecast.
+- **Strength & Health Tracking:** Syncs a Google Sheet strength tracker (with double-progression support) and HealthFit health metrics (resting HR, HRV, sleep, weight).
+- **Static HTML Run Reports:** Generates a self-contained static site (`index.html` + per-run pages with interactive Leaflet maps, HR zone bars, mile splits, and weekly mileage charts) ready for GitHub Pages.
+- **AI Coaching Skills & Daily Briefings:** Includes reusable agent skills (`coaching-checkin`, `strength-sheet`, `daily-briefing`) and a daily sync runbook (`automations/daily_sync.md`) that upserts daily training briefings onto Google Calendar.
+
+---
+
+## Prerequisites
+
+- **Python 3.10+** (no `pip install` needed)
+- **HealthFit** (iOS) or another exporter writing `.fit` files to a Google Drive folder (and optionally Health Metrics to a Google Sheet)
+- **Google Workspace CLI tools / agent plugins:** `gdrive`, `gsheets`, and `gcalendar` authenticated to your Google account
+
+---
+
+## Setup
+
+### 1. Clone the framework
+
+```bash
+git clone https://github.com/rzsun/training-coach.git
+cd training-coach
+```
+
+### 2. Create your personal data directory
+
+Keep your personal data in a separate folder or private repo (e.g. `../training-coach-data/data`) and either symlink it or set `TRAINING_COACH_DATA_DIR`:
+
+```bash
+# Option A: Symlink (recommended — works automatically with all scripts and agent skills)
+mkdir -p ../training-coach-data/data
+ln -s ../training-coach-data/data data
+
+# Option B: Environment variable
+export TRAINING_COACH_DATA_DIR=/path/to/your/data
+```
+
+> `data/` is listed in `.gitignore`, so your personal files will never be committed to `training-coach`.
+
+### 3. Configure `data/config.json` and `data/profile.md`
+
+Copy the starter templates into your data directory:
+
+```bash
+cp templates/config.example.json data/config.json
+cp templates/profile.example.md data/profile.md
+```
+
+Edit `data/config.json` with your details:
+- `athlete_name` & `timezone` (IANA timezone, e.g. `America/New_York`)
+- `google.healthfit_drive_folder_id`: Google Drive folder ID where HealthFit exports `.fit` files
+- `google.strength_sheet_id`: Google Sheet ID for your strength tracker
+- `google.health_metrics_sheet_id`: Google Sheet ID for HealthFit's Health Metrics export
+- `google.training_calendar_id`: Dedicated Google Calendar ID for daily training briefings
+- `hr_zones_bpm`: Your Z1–Z4 upper bounds (Z5 is above `z4_max`)
+- `commute_filter` *(optional)*: Bounding box & time window to tag commute runs separately from aerobic benchmarks
+- `reports` *(optional)*: Configure static HTML report output and GitHub Pages publishing:
+  ```json
+  "reports": {
+    "repo_dir": "/path/to/your/reports-repo",
+    "github_repo": "your-user/your-reports-repo",
+    "base_url": "https://your-domain.com/your-reports-repo",
+    "privacy_trim_start_m": 200,
+    "privacy_trim_end_m": 200
+  }
+  ```
+
+Edit `data/profile.md` with your training history, shoe rotation, HR zones, strength constraints, and current goal.
+
+---
+
+## Usage
+
+Run all commands from the `training-coach` repo root:
+
+```bash
+# 1. Pull new .fit runs from Google Drive -> data/runs/activities.json + weekly_summary.csv
+python3 scripts/import_fit_files.py --from-gdrive
+
+# 2. Fetch historical weather & compute normalized HR -> data/runs/runs_weather_normalized.{csv,json}
+python3 scripts/augment_weather_hr.py
+
+# 3. Compute run metrics (Relative Effort, TRIMP, decoupling, routes) -> data/runs/run_metrics.{json,csv}
+python3 scripts/compute_run_metrics.py
+
+# 4. Sync strength tracker & health metrics from Google Sheets
+python3 scripts/sync_strength.py
+python3 scripts/sync_health.py
+
+# 5. Fetch 7-day weather forecast & run feasibility -> data/weather/forecast.json
+python3 scripts/fetch_weather_forecast.py
+
+# 6. Generate static HTML run reports (add --publish to commit & push reports.repo_dir)
+python3 run_reports/generate.py
+python3 run_reports/generate.py --publish
+```
+
+---
+
+## Agent Skills & Automation
+
+This repo ships with agent instructions and skills that work with Antigravity (or any compatible coding agent):
+
+- **`AGENTS.md`**: Core rules, mode guardrails, and Google Workspace scope restrictions.
+- **`.agents/skills/coaching-checkin/`**: Interactive coaching check-ins, weekly reviews, and training plan updates.
+- **`.agents/skills/strength-sheet/`**: Inspecting and updating the Google Sheet strength tracker with double progression.
+- **`.agents/skills/daily-briefing/`**: Upserting today's and tomorrow's `Training Coach` all-day briefing events on Google Calendar.
+- **`automations/daily_sync.md`**: Zero-touch scheduled runbook (recommended 3x daily) that syncs all data, regenerates reports, updates calendar briefings, and runs a full check-in on Sunday evenings.
+
+---
+
+## Repository Layout
+
+```text
+training-coach/
+├── AGENTS.md                  # Agent rules & guardrails
+├── .agents/skills/            # Coaching, strength-sheet, and daily-briefing skills
+├── automations/               # Scheduled daily sync runbook
+├── run_reports/               # Static HTML run report generator (index + per-run pages)
+├── scripts/                   # Data sync, weather normalization, and run metrics scripts
+├── templates/                 # Starter config.example.json and profile.example.md
+└── data/ -> (symlink/ignored) # Your personal config, profile, plans, and synced data
+```
