@@ -97,6 +97,20 @@ def render_weekly_chart_svg(runs: list[dict[str, Any]], weeks: int = 12) -> str:
     )
 
 
+def _hr_zone_accent(r: dict[str, Any]) -> str:
+    """Return CSS color var for a run card's left border based on HR zone mix."""
+    easy = float(r.get("easy_pct") or 0.0)
+    mod = float(r.get("moderate_pct") or 0.0)
+    hard = float(r.get("hard_pct") or 0.0)
+    if easy + mod + hard <= 0:
+        return ""
+    if hard >= 25.0 or (hard >= mod and hard >= easy):
+        return "var(--red)"
+    if mod >= 30.0 or mod >= easy:
+        return "var(--amber)"
+    return "var(--green)"
+
+
 def render_index_page(runs: list[dict[str, Any]], athlete_name: str) -> str:
     now_date = datetime.now().date()
     d7 = now_date - timedelta(days=7)
@@ -160,8 +174,11 @@ def render_index_page(runs: list[dict[str, Any]], athlete_name: str) -> str:
             except ValueError:
                 pass
 
+        accent = _hr_zone_accent(r)
+        border_style = f' style="border-left:3px solid {accent};"' if accent else ""
+
         cards.append(f"""
-        <a class="run-card" href="{esc(rid)}.html" data-search="{search_blob}" data-date="{esc(raw_date)}" data-week="{esc(week_iso)}">
+        <a class="run-card"{border_style} href="{esc(rid)}.html" data-search="{search_blob}" data-date="{esc(raw_date)}" data-week="{esc(week_iso)}">
           <div class="run-card-top">
             <div>
               <div class="run-title">{name}</div>

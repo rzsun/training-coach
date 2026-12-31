@@ -11,6 +11,88 @@ from typing import Any
 
 from .formatting import esc, fmt_short_date, render_topbar
 
+# Exercise tier classifier (matches scripts/compute_strength_metrics.py)
+_TIER2_OVERRIDE_RE = re.compile(
+    r"\b(?:split\s*squat|bulgarian|pistol|goblet|leg\s*press|hack\s*squat|lunge|step[- ]?up)\b",
+    re.IGNORECASE,
+)
+_TIER1_RE = re.compile(
+    r"\b(?:squat|deadlift|rdl|romanian|trap\s*bar|sumo|good\s*morning|hip\s*thrust|clean|snatch)\b",
+    re.IGNORECASE,
+)
+_TIER2_RE = re.compile(
+    r"\b(?:bench|press|ohp|overhead|incline|pull[- ]?ups?|chin[- ]?ups?|rows?|pulldowns?|dips?|push[- ]?ups?|pushups?)\b",
+    re.IGNORECASE,
+)
+
+
+def _exercise_tier(name: str) -> int:
+    if _TIER2_OVERRIDE_RE.search(name):
+        return 2
+    if _TIER1_RE.search(name):
+        return 1
+    if _TIER2_RE.search(name):
+        return 2
+    return 3
+
+
+def _difficulty_colors(diff: str) -> tuple[str, str]:
+    """Return (fg_var, bg_var) matching run report color tokens."""
+    d = diff.lower()
+    if d == "light":
+        return ("var(--green)", "var(--green-soft)")
+    if d == "moderate":
+        return ("var(--blue)", "var(--blue-soft)")
+    if d == "hard":
+        return ("var(--amber)", "var(--amber-soft)")
+    if d == "very hard":
+        return ("var(--red)", "var(--red-soft)")
+    return ("var(--muted)", "var(--surface-2)")
+
+
+def _difficulty_badge(diff: str, t_inol: float | None = None) -> str:
+    if not t_inol:
+        return ""
+    fg, bg = _difficulty_colors(diff)
+    return (
+        f'<span class="badge" style="color:{fg};background:{bg};">'
+        f'{t_inol:.2f} · {esc(diff)}</span>'
+    )
+
+
+def _tier_pill(tier: int) -> str:
+    if tier == 1:
+        return '<span class="badge" style="color:var(--purple);background:var(--purple-soft);font-size:11px;padding:1px 6px;">T1</span>'
+    if tier == 2:
+        return '<span class="badge" style="color:var(--blue);background:var(--blue-soft);font-size:11px;padding:1px 6px;">T2</span>'
+    return '<span class="badge" style="color:var(--green);background:var(--green-soft);font-size:11px;padding:1px 6px;">T3</span>'
+
+
+def _render_tier_bar(metrics: dict[str, Any]) -> str:
+    tier_inol = metrics.get("tier_inol") or {}
+    t1 = float(tier_inol.get("1") or 0.0)
+    t2 = float(tier_inol.get("2") or 0.0)
+    t3 = float(tier_inol.get("3") or 0.0)
+    total = t1 + t2 + t3
+    if total <= 0:
+        return ""
+    p1 = (t1 / total) * 100.0
+    p2 = (t2 / total) * 100.0
+    p3 = (t3 / total) * 100.0
+    return f"""
+      <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
+        <div style="display:flex;height:8px;border-radius:999px;overflow:hidden;background:var(--surface-2);margin-bottom:8px;">
+          <div style="width:{p1:.1f}%;background:var(--purple);"></div>
+          <div style="width:{p2:.1f}%;background:var(--blue);"></div>
+          <div style="width:{p3:.1f}%;background:var(--green);"></div>
+        </div>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);">
+          <span><strong style="color:var(--purple)">{p1:.0f}%</strong> Tier 1 Heavy ({t1:.2f})</span>
+          <span><strong style="color:var(--blue)">{p2:.0f}%</strong> Tier 2 Compound ({t2:.2f})</span>
+          <span><strong style="color:var(--green)">{p3:.0f}%</strong> Tier 3 Accessory ({t3:.2f})</span>
+        </div>
+      </div>"""
+
 
 def load_strength_log(data_dir: Path) -> dict[str, Any]:
     path = data_dir / "strength" / "strength_log.json"
@@ -22,9 +104,21 @@ def load_strength_log(data_dir: Path) -> dict[str, Any]:
         return {"sessions": []}
 
 
+def load_strength_metrics(data_dir: Path) -> dict[str, dict[str, Any]]:
+    path = data_dir / "strength" / "strength_metrics.json"
+    if not path.exists():
+        return {}
+    try:
+        items = json.loads(path.read_text(encoding="utf-8"))
+        return {str(m.get("id")): m for m in items if m.get("id")}
+    except Exception:
+        return {}
+
+
 def load_all_lift_sessions(data_dir: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Merge active sessions from strength_log.json with historical strength_workouts.csv."""
     slog = load_strength_log(data_dir)
+    metrics_by_id = load_strength_metrics(data_dir)
     sessions_by_id: dict[str, dict[str, Any]] = {}
 
     for s in slog.get("sessions") or []:
@@ -108,6 +202,10 @@ def load_all_lift_sessions(data_dir: Path) -> tuple[list[dict[str, Any]], dict[s
             }
 
     sessions = sorted(sessions_by_id.values(), key=lambda s: str(s.get("date") or ""), reverse=True)
+    for s in sessions:
+        sid = str(s.get("id") or s.get("week_of") or "")
+        if sid in metrics_by_id:
+            s["metrics"] = metrics_by_id[sid]
     return sessions, slog
 
 
@@ -173,14 +271,23 @@ def render_lifts_index_page(sessions: list[dict[str, Any]], strength_log: dict[s
             for ex in st["exercises"][:4]
         ) or "No sets logged"
         vol_str = f"{st['volume_lb']:,.0f} lb" if st["volume_lb"] > 0 else "—"
+        m = s.get("metrics") or {}
+        t_inol = m.get("tiered_inol")
+        diff = m.get("difficulty") or ""
+        fg, _ = _difficulty_colors(diff)
+        border_style = f' style="border-left:3px solid {fg};"' if t_inol else ""
+        diff_badge = _difficulty_badge(diff, t_inol)
         cards.append(f"""
-        <a class="run-card" href="{esc(wk)}.html">
+        <a class="run-card"{border_style} href="{esc(wk)}.html">
           <div class="run-card-top">
             <div>
               <div class="run-title">{esc(s.get('label') or f'Week of {wk}')}</div>
               <div class="run-date">{esc(s.get('coach') or fmt_short_date(wk))}</div>
             </div>
-            {_status_badge(s)}
+            <div style="display:flex;gap:6px;align-items:center;">
+              {diff_badge}
+              {_status_badge(s)}
+            </div>
           </div>
           <div class="run-card-stats">
             <span><strong>{st['working_count']}</strong> working sets</span>
@@ -245,15 +352,28 @@ def render_lift_page(sess: dict[str, Any], prev_wk: str | None, next_wk: str | N
     wk = str(sess.get("week_of") or "")
     st = _session_stats(sess)
     vol_str = f"{st['volume_lb']:,.0f} lb" if st["volume_lb"] > 0 else "—"
+    m = sess.get("metrics") or {}
+    t_inol = m.get("tiered_inol")
+    diff = m.get("difficulty") or "Unlogged"
+    load_fg, _ = _difficulty_colors(diff)
+    load_val = f'<span style="color:{load_fg};">{t_inol:.2f}</span>' if t_inol else "—"
+    load_sub = f"{diff} · Tiered INOL" if t_inol else "Tiered INOL"
+    tier_bar_html = _render_tier_bar(m)
 
     rows = []
     for s in sess.get("sets") or []:
         is_w = bool(s.get("is_warmup"))
-        row_cls = ' style="opacity:0.65;"' if is_w else ""
-        type_lbl = "Warmup" if is_w else "<strong>Working</strong>"
+        row_cls = ' style="opacity:0.6;"' if is_w else ""
+        ex_name = str(s.get("exercise") or "—")
+        tier = _exercise_tier(ex_name)
+        type_lbl = (
+            '<span style="color:var(--muted);font-size:12px;">Warmup</span>'
+            if is_w
+            else '<span class="badge" style="color:var(--accent);background:var(--accent-soft);font-size:11px;padding:1px 7px;">Working</span>'
+        )
         rows.append(
             f"<tr{row_cls}>"
-            f"<td>{esc(s.get('exercise') or '—')}</td>"
+            f'<td><div style="display:flex;align-items:center;gap:6px;">{_tier_pill(tier)}<span>{esc(ex_name)}</span></div></td>'
             f"<td>{type_lbl}</td>"
             f"<td>{esc(s.get('weight') or '—')}</td>"
             f"<td>{esc(s.get('target') or '—')}</td>"
@@ -286,18 +406,21 @@ def render_lift_page(sess: dict[str, Any], prev_wk: str | None, next_wk: str | N
     <header class="hero">
       <div class="hero-header">
         <h1>{esc(sess.get('label') or f'Week of {wk}')}</h1>
-        {_status_badge(sess)}
+        <div style="display:flex;gap:6px;align-items:center;">
+          {_difficulty_badge(diff, t_inol)}
+          {_status_badge(sess)}
+        </div>
       </div>
       <div class="hero-stats">
         <div class="stat-box">
-          <div class="stat-label">Working Sets</div>
-          <div class="stat-val">{st['working_count']}</div>
-          <div class="stat-sub">{st['warmup_count']} warmup</div>
+          <div class="stat-label">Workout Load</div>
+          <div class="stat-val">{load_val}</div>
+          <div class="stat-sub">{esc(load_sub)}</div>
         </div>
         <div class="stat-box">
-          <div class="stat-label">Exercises</div>
-          <div class="stat-val">{st['exercise_count']}</div>
-          <div class="stat-sub">movements</div>
+          <div class="stat-label">Working Sets</div>
+          <div class="stat-val">{st['working_count']}</div>
+          <div class="stat-sub">{st['warmup_count']} warmup · {st['exercise_count']} lifts</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">Working Volume</div>
@@ -310,6 +433,7 @@ def render_lift_page(sess: dict[str, Any], prev_wk: str | None, next_wk: str | N
           <div class="stat-sub">{esc(wk)}</div>
         </div>
       </div>
+      {tier_bar_html}
     </header>
 
     {notes_html}
