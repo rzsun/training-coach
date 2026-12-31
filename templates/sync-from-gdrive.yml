@@ -1,0 +1,119 @@
+name: Sync from Google Drive
+
+on:
+  schedule:
+    # Adjust to ~30 minutes after your daily automation runs (UTC)
+    - cron: "30 8,16,0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Google Auth
+        run: pip install --quiet google-auth requests
+
+      - name: Download and extract sync bundle from Google Drive
+        env:
+          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
+          GDRIVE_SYNC_FOLDER_ID: ${{ secrets.GDRIVE_SYNC_FOLDER_ID }}
+          GDRIVE_SYNC_BUNDLE_NAME: ${{ vars.GDRIVE_SYNC_BUNDLE_NAME || 'training-coach-sync.tar.gz' }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import sys
+          import tarfile
+          from pathlib import Path
+          import requests
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import Request
+
+          sa_info = json.loads(os.environ["GCP_SA_KEY"])
+          folder_id = os.environ["GDRIVE_SYNC_FOLDER_ID"]
+          bundle_name = os.environ["GDRIVE_SYNC_BUNDLE_NAME"]
+
+          creds = service_account.Credentials.from_service_account_info(
+              sa_info,
+              scopes=["https://www.googleapis.com/auth/drive.readonly"],
+          )
+          creds.refresh(Request())
+          headers = {"Authorization": f"Bearer {creds.token}"}
+
+          # Find the sync bundle in the configured folder
+          q = f"'{folder_id}' in parents and name = '{bundle_name}' and trashed = false"
+          resp = requests.get(
+              "https://www.googleapis.com/drive/v3/files",
+              headers=headers,
+              params={"q": q, "fields": "files(id, name, modifiedTime)", "pageSize": 5},
+              timeout=30,
+          )
+          resp.raise_for_status()
+          files = resp.json().get("files", [])
+          if not files:
+              print(f"No file named '{bundle_name}' found in folder {folder_id}; nothing to sync.")
+              sys.exit(0)
+
+          file_id = files[0]["id"]
+          print(f"Downloading {bundle_name} (ID: {file_id}, modified: {files[0].get('modifiedTime')})...")
+          dl = requests.get(
+              f"https://www.googleapis.com/drive/v3/files/{file_id}",
+              headers=headers,
+              params={"alt": "media"},
+              timeout=120,
+          )
+          dl.raise_for_status()
+
+          tar_path = Path("/tmp/training-coach-sync.tar.gz")
+          tar_path.write_bytes(dl.content)
+
+          # Safely extract only allowed paths into the repo root
+          allowed_prefixes = (
+              "data/runs/",
+              "data/strength/",
+              "data/health/",
+              "data/weather/",
+              "data/coaching/checkin_",
+              "runs/",
+              "assets/",
+          )
+          allowed_exact = {"index.html", "data/runs", "data/strength", "data/health", "data/weather", "runs", "assets"}
+
+          repo_root = Path.cwd().resolve()
+          with tarfile.open(tar_path, "r:gz") as tf:
+              members = tf.getmembers()
+              for m in members:
+                  if m.name.startswith("/") or ".." in Path(m.name).parts:
+                      raise RuntimeError(f"Unsafe tar member path: {m.name}")
+                  if not (m.name in allowed_exact or m.name.startswith(allowed_prefixes)):
+                      raise RuntimeError(f"Disallowed tar member path: {m.name}")
+                  target = (repo_root / m.name).resolve()
+                  if repo_root not in target.parents and target != repo_root:
+                      raise RuntimeError(f"Path escapes repo root: {m.name}")
+              tf.extractall(path=repo_root, members=members, filter="data")
+
+          print(f"Extracted {len(members)} entries into {repo_root}.")
+          PY
+
+      - name: Commit and push changes
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: sync training data and run reports from Google Drive"
+          git push

@@ -31,18 +31,24 @@ git clone https://github.com/rzsun/training-coach.git
 cd training-coach
 ```
 
-### 2. Create your personal data directory
+### 2. Create your personal data repo (`training-coach-data`)
 
-Keep your personal data in a separate folder or private repo (e.g. `../training-coach-data/data`) and either symlink it or set `TRAINING_COACH_DATA_DIR`:
+Keep your personal data, plans, and generated HTML run reports in a separate **private** GitHub repository (e.g. `training-coach-data`):
 
-```bash
-# Option A: Symlink (recommended — works automatically with all scripts and agent skills)
-mkdir -p ../training-coach-data/data
-ln -s ../training-coach-data/data data
+1. Create a new private repository named `training-coach-data` on GitHub and clone it alongside `training-coach`:
+   ```bash
+   git clone https://github.com/<your-user>/training-coach-data.git ../training-coach-data
+   mkdir -p ../training-coach-data/data
+   ```
+2. Link it to `training-coach` via a symlink or environment variable:
+   ```bash
+   # Option A: Symlink (recommended — works automatically with all scripts and agent skills)
+   ln -s ../training-coach-data/data data
 
-# Option B: Environment variable
-export TRAINING_COACH_DATA_DIR=/path/to/your/data
-```
+   # Option B: Environment variable
+   export TRAINING_COACH_DATA_DIR=/path/to/training-coach-data/data
+   ```
+3. *(Optional — for hosted run reports)* Enable **GitHub Pages** on `training-coach-data`: go to **Settings → Pages**, set **Source** to **Deploy from a branch**, and select `main` / `/ (root)`.
 
 > `data/` is listed in `.gitignore`, so your personal files will never be committed to `training-coach`.
 
@@ -143,6 +149,11 @@ If you run `automations/daily_sync.md` in a remote agent environment (e.g. Antig
 4. **Add GitHub Actions secrets** in your data repo:
    - `GCP_SA_KEY`: Contents of the service account JSON key
    - `GDRIVE_SYNC_FOLDER_ID`: Your Drive sync folder ID
-5. **Add a sync workflow** (e.g. `.github/workflows/sync-from-gdrive.yml`) in your data repo on a `schedule` + `workflow_dispatch` trigger that authenticates with `drive.readonly` scope, downloads `training-coach-sync.tar.gz`, validates tar member paths against an allowlist, extracts into the repo root, and commits/pushes changes using `GITHUB_TOKEN`.
+5. **Add the sync workflow** to your data repo from the included template:
+   ```bash
+   mkdir -p ../training-coach-data/.github/workflows
+   cp templates/sync-from-gdrive.yml ../training-coach-data/.github/workflows/sync-from-gdrive.yml
+   ```
+   Adjust the `cron` schedule in `sync-from-gdrive.yml` to run ~30 minutes after your daily automation, then commit and push it to `training-coach-data`. The workflow authenticates with `drive.readonly` scope, downloads `training-coach-sync.tar.gz`, validates tar member paths against an allowlist, extracts into the repo root, and commits/pushes changes using `GITHUB_TOKEN`.
 
 When `google.sync_drive_folder_id` is configured, `automations/daily_sync.md` automatically runs `python3 scripts/push_sync_bundle.py`, which bundles only machine-generated files (`data/runs/`, `data/strength/`, `data/health/`, `data/weather/`, `data/coaching/checkin_*.md`, plus `index.html`, `runs/`, `assets/`) so hand-edited files like `data/profile.md`, `data/config.json`, and active training plans are never overwritten.
