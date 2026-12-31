@@ -120,8 +120,8 @@ python3 scripts/sync_health.py
 python3 scripts/fetch_weather_forecast.py
 
 # 6. Generate static HTML run reports (use --publish locally to commit & push reports.repo_dir)
-python3 run_reports/generate.py
-python3 run_reports/generate.py --publish
+python3 web/generate.py
+python3 web/generate.py --publish
 
 # 7. (Optional — for remote agents where git push is blocked) Bundle generated data & reports -> Google Drive
 python3 scripts/push_sync_bundle.py

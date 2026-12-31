@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 import json
 from typing import Any
 
-from .formatting import esc, fmt_num, fmt_pace, fmt_short_date, trend_badge
+from .formatting import esc, fmt_num, fmt_pace, fmt_short_date, render_topbar, trend_badge
 
 
 def _build_weekly_series(runs: list[dict[str, Any]]) -> list[list[Any]]:
@@ -79,7 +79,7 @@ def render_weekly_chart_svg(runs: list[dict[str, Any]], weeks: int = 12) -> str:
         x = pad_l + i * slot + (slot - bar_w) / 2
         y = pad_t + chart_h - bh
         label = wk[5:]  # MM-DD
-        fill = "var(--accent)" if i == n - 1 else "var(--blue)"
+        fill = "var(--blue-light)" if i == n - 1 else "var(--blue)"
         bars.append(
             f'<rect x="{x:.1f}" y="{y:.1f}" width="{bar_w:.1f}" height="{max(bh, 2):.1f}" '
             f'rx="4" fill="{fill}" opacity="0.9"></rect>'
@@ -161,7 +161,7 @@ def render_index_page(runs: list[dict[str, Any]], athlete_name: str) -> str:
                 pass
 
         cards.append(f"""
-        <a class="run-card" href="runs/{esc(rid)}.html" data-search="{search_blob}" data-date="{esc(raw_date)}" data-week="{esc(week_iso)}">
+        <a class="run-card" href="{esc(rid)}.html" data-search="{search_blob}" data-date="{esc(raw_date)}" data-week="{esc(week_iso)}">
           <div class="run-card-top">
             <div>
               <div class="run-title">{name}</div>
@@ -185,15 +185,13 @@ def render_index_page(runs: list[dict[str, Any]], athlete_name: str) -> str:
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Run Reports</title>
   <script>(function(){{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}})();</script>
-  <link rel="stylesheet" href="assets/style.css">
-  <script src="assets/theme.js" defer></script>
-  <script src="assets/index.js" defer></script>
+  <link rel="stylesheet" href="../assets/style.css">
+  <script src="../assets/theme.js" defer></script>
+  <script src="../assets/index.js" defer></script>
 </head>
 <body>
   <div class="container">
-    <div class="topbar" style="justify-content:flex-end;">
-      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle dark mode"></button>
-    </div>
+    {render_topbar("runs", root="../", is_detail=False)}
     <header class="hero">
       <div class="hero-kicker">Training Log</div>
       <h1>Run Reports</h1>

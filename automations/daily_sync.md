@@ -14,7 +14,6 @@ Execute the daily zero-touch workflow from the repo root, following the rules an
    - Run `python3 scripts/import_fit_files.py --from-gdrive`.
    - If new runs were added (or recent runs in `data/runs/runs_weather_normalized.json` lack weather), run `python3 scripts/augment_weather_hr.py`.
    - Run `python3 scripts/compute_run_metrics.py` to refresh `data/runs/run_metrics.json`.
-   - Run `python3 run_reports/generate.py` to regenerate the local static run reports (do **not** pass `--publish` during unattended scheduled runs).
    - Run `python3 scripts/sync_strength.py` to refresh `data/strength/strength_log.json`.
    - Run `python3 scripts/sync_health.py` to refresh `data/health/health_metrics.json`.
    - Run `python3 scripts/fetch_weather_forecast.py` to refresh `data/weather/forecast.json`.
@@ -29,8 +28,9 @@ Execute the daily zero-touch workflow from the repo root, following the rules an
 4. **Upsert Today's and Tomorrow's Google Calendar Briefings:**
    - Using `timezone`, `google.training_calendar_id`, `google.strength_sheet_id`, and `reports.base_url` from `data/config.json`, build the weekly scorecard (ISO Mon–Sun) from the active plan, `data/runs/runs_weather_normalized.json`, `data/runs/run_metrics.json`, `data/strength/strength_log.json`, `data/health/health_metrics.json`, and `data/weather/forecast.json`.
    - Upsert both **today's** and **tomorrow's** `🏃 Training Coach` all-day transparent events following the `daily-briefing` skill (including clickable run report links `<reports.base_url>/runs/<id>.html` in **Weekly Recap** and `<reports.base_url>/` in the footer when `reports.base_url` is set, never prescribing a rigid day-by-day schedule, calling out any weather-unfeasible days, and on Sunday evening reflecting the completed week's wrap-up on today's event and next week's priorities/fresh `0/Y` scorecard on Monday's event).
-   - Save each upserted briefing's HTML description to `data/briefings/YYYY-MM-DD.html` (per the `daily-briefing` skill).
+   - Save each upserted briefing in Markdown to `data/briefings/YYYY-MM-DD.md` (per the `daily-briefing` skill).
 
-5. **Push Sync Bundle & Summarize:**
-   - If `google.sync_drive_folder_id` is configured in `data/config.json`, run `python3 scripts/push_sync_bundle.py` to upload the generated data (including `data/briefings/`), check-ins, and static run reports tarball to Google Drive (so the data repo's GitHub Action can sync it into git).
+5. **Generate Site, Push Sync Bundle & Summarize:**
+   - Run `python3 web/generate.py` to regenerate the Training Dashboard (`index.html`), Run Reports (`runs/`), and Coach Check-Ins (`checkins/`) with the latest runs, lifts, check-ins, and daily briefings (do **not** pass `--publish` during unattended scheduled runs).
+   - If `google.sync_drive_folder_id` is configured in `data/config.json`, run `python3 scripts/push_sync_bundle.py` to upload the generated data (including `data/briefings/`), check-ins, and static site tarball to Google Drive (so the data repo's GitHub Action can sync it into git).
    - Briefly report synced runs/lifts, any Sunday check-in findings (if run), any strength sheet action taken, and the links to today's and tomorrow's calendar events. *(Skip git commit and push during unattended scheduled runs; save commits for interactive coaching sessions.)*

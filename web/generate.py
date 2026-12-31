@@ -31,10 +31,18 @@ if str(ROOT_DIR / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT_DIR / "scripts"))
 
 from config import DATA_DIR, ROOT_DIR, RUNS_DIR, load_config
-from run_reports.data import load_merged_runs
-from run_reports.formatting import trim_gps_polyline  # noqa: F401 (re-exported)
-from run_reports.render_index import render_index_page
-from run_reports.render_run import render_run_page
+from web.data import load_merged_runs
+from web.formatting import trim_gps_polyline  # noqa: F401 (re-exported)
+from web.render_dashboard import (
+    load_briefings,
+    load_checkins,
+    load_strength_lifts,
+    render_checkin_page,
+    render_dashboard_page,
+)
+from web.render_index import render_index_page
+from web.render_lift import load_all_lift_sessions, render_lift_page, render_lifts_index_page
+from web.render_run import render_run_page
 
 ASSETS_SRC_DIR = Path(__file__).resolve().parent / "assets"
 
@@ -89,7 +97,11 @@ def main() -> None:
 
     out_dir = Path(args.output_dir).expanduser().resolve()
     runs_out = out_dir / "runs"
+    lifts_out = out_dir / "lifts"
+    checkins_out = out_dir / "checkins"
     runs_out.mkdir(parents=True, exist_ok=True)
+    lifts_out.mkdir(parents=True, exist_ok=True)
+    checkins_out.mkdir(parents=True, exist_ok=True)
 
     runs = load_merged_runs()
     if args.limit is not None:
@@ -97,9 +109,58 @@ def main() -> None:
 
     athlete_name = cfg.get("athlete_name", "Athlete")
     hr_zones = cfg.get("hr_zones_bpm", {})
+    strength_sheet_id = cfg.get("google", {}).get("strength_sheet_id")
+
+    briefings = load_briefings(DATA_DIR)
+    checkins = load_checkins(DATA_DIR)
+    lifts_by_date = load_strength_lifts(DATA_DIR, briefings)
+    lift_sessions, strength_log = load_all_lift_sessions(DATA_DIR)
+
+    # Also surface historical lifts on the calendar
+    for sess in lift_sessions:
+        if not sess.get("completed") or sess.get("skipped"):
+            continue
+        d = str(sess.get("date") or "")[:10]
+        if d and d not in lifts_by_date:
+            lifts_by_date[d] = [{
+                "label": "Lift",
+                "summary": sess.get("coach") or "Strength session",
+                "week_of": str(sess.get("id") or d),
+            }]
 
     copy_static_assets(out_dir)
-    (out_dir / "index.html").write_text(render_index_page(runs, athlete_name), encoding="utf-8")
+    (out_dir / "index.html").write_text(
+        render_dashboard_page(
+            runs=runs,
+            briefings=briefings,
+            checkins=checkins,
+            lifts_by_date=lifts_by_date,
+            athlete_name=athlete_name,
+            strength_sheet_id=strength_sheet_id,
+        ),
+        encoding="utf-8",
+    )
+    (runs_out / "index.html").write_text(render_index_page(runs, athlete_name), encoding="utf-8")
+    (lifts_out / "index.html").write_text(render_lifts_index_page(lift_sessions, strength_log), encoding="utf-8")
+
+    for idx, sess in enumerate(lift_sessions):
+        wk = str(sess.get("id") or sess.get("week_of") or "")
+        if not wk:
+            continue
+        prev_wk = str(lift_sessions[idx - 1].get("id") or "") if idx > 0 else None
+        next_wk = str(lift_sessions[idx + 1].get("id") or "") if idx + 1 < len(lift_sessions) else None
+        (lifts_out / f"{wk}.html").write_text(
+            render_lift_page(sess, prev_wk, next_wk),
+            encoding="utf-8",
+        )
+
+    for idx, c in enumerate(checkins):
+        prev_stem = checkins[idx - 1]["stem"] if idx > 0 else None
+        next_stem = checkins[idx + 1]["stem"] if idx + 1 < len(checkins) else None
+        (checkins_out / f"{c['stem']}.html").write_text(
+            render_checkin_page(c, prev_stem, next_stem, athlete_name),
+            encoding="utf-8",
+        )
 
     for idx, run in enumerate(runs):
         prev_id = str(runs[idx - 1]["id"]) if idx > 0 else None
@@ -108,10 +169,13 @@ def main() -> None:
         (runs_out / f"{run['id']}.html").write_text(page_html, encoding="utf-8")
 
     base_url = reports_cfg.get("base_url", "").rstrip("/")
-    print(f"Generated {len(runs)} run report(s) + index.html + assets/ in {out_dir}")
+    print(
+        f"Generated dashboard + {len(runs)} run report(s) + {len(lift_sessions)} lift report(s) + {len(checkins)} check-in(s) + assets/ in {out_dir}"
+    )
     if base_url and runs:
-        print(f"Index URL:  {base_url}/")
-        print(f"Latest URL: {base_url}/runs/{runs[0]['id']}.html")
+        print(f"Dashboard URL: {base_url}/")
+        print(f"Runs URL:      {base_url}/runs/")
+        print(f"Latest Run:    {base_url}/runs/{runs[0]['id']}.html")
 
     if args.publish:
         latest_date = runs[0].get("date", "update") if runs else "update"

@@ -123,3 +123,32 @@ def decoupling_badge(pct: float | None, status: str | None) -> str:
     }.get(status, "badge-neutral")
     label = status.replace("_", " ").title()
     return f'<span class="badge {cls}">{pct:+.1f}% · {label}</span>'
+
+
+def render_topbar(active: str, root: str = "", is_detail: bool = False) -> str:
+    """Render the unified site navigation bar.
+
+    active: one of "dashboard", "runs", "lifts", "checkins"
+    root: "" for root pages (index.html), "../" for subdirectory pages
+    is_detail: if True, the active nav item remains a clickable link back to its section index
+    """
+    items = [
+        ("dashboard", "Dashboard", f"{root}index.html"),
+        ("runs", "Runs", f"{root}runs/index.html"),
+        ("lifts", "Lifts", f"{root}lifts/index.html"),
+        ("checkins", "Check-Ins", f"{root}index.html#checkin" if root else "#checkin"),
+    ]
+    links: list[str] = []
+    for key, label, href in items:
+        if key == active and not is_detail:
+            links.append(f'<span class="nav-item active" aria-current="page">{label}</span>')
+        elif key == active:
+            links.append(f'<a class="nav-item active" href="{href}">{label}</a>')
+        else:
+            links.append(f'<a class="nav-item" href="{href}">{label}</a>')
+    return (
+        '<nav class="topbar" aria-label="Main navigation">'
+        f'<div class="nav-links">{"".join(links)}</div>'
+        '<button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle dark mode"></button>'
+        '</nav>'
+    )

@@ -19,7 +19,7 @@ Run from repo root (zero external dependencies; reads `data/config.json`):
 ```bash
 python3 scripts/import_fit_files.py --from-gdrive   # Pull new HealthFit .fit runs -> data/runs/activities.json + weekly_summary.csv
 python3 scripts/compute_run_metrics.py              # Compute run metrics (Relative Effort, TRIMP) -> data/runs/run_metrics.{json,csv}
-python3 run_reports/generate.py                     # Generate static HTML run reports (index + per-run pages); --publish to push
+python3 web/generate.py                             # Generate static site (dashboard, run reports, check-ins); --publish to push
 python3 scripts/augment_weather_hr.py               # Fetch Open-Meteo weather -> data/runs/runs_weather_normalized.{csv,json}
 python3 scripts/fetch_weather_forecast.py           # Fetch 7-day Open-Meteo forecast & run feasibility -> data/weather/forecast.json
 python3 scripts/sync_strength.py                    # Sync Google Sheet strength tracker -> data/strength/strength_log.json

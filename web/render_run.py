@@ -15,6 +15,7 @@ from .formatting import (
     fmt_pace,
     fmt_short_date,
     fmt_zone_time,
+    render_topbar,
     trend_badge,
 )
 
@@ -413,10 +414,7 @@ def render_run_page(
 </head>
 <body>
   <div class="container">
-    <div class="topbar">
-      <a href="../index.html">← All Runs</a>
-      <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle dark mode"></button>
-    </div>
+    {render_topbar("runs", root="../", is_detail=True)}
 
     <header class="hero">
       <div class="hero-kicker">{esc(date_label)}{f" · {weather_icon}{esc(weather_sub)}" if weather_sub else ""}</div>
@@ -491,7 +489,7 @@ def render_run_page(
       <div>{f'<a href="{esc(next_id)}.html">Older Run →</a>' if next_id else ""}</div>
     </nav>
 
-    <div class="footer">{esc(athlete_name)} · Run ID {esc(rid)}</div>
+    <div class="footer">Run ID {esc(rid)}</div>
   </div>
 </body>
 </html>

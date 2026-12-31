@@ -12,7 +12,7 @@ if str(ROOT_DIR / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT_DIR / "scripts"))
 
 from config import RUNS_DIR
-from run_reports.formatting import trim_gps_polyline
+from web.formatting import trim_gps_polyline
 
 
 def decode_polyline(encoded: str) -> list[tuple[float, float]]:

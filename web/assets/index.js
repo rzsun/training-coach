@@ -91,7 +91,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const bh = mi > 0 ? Math.max((mi / maxMi) * chartH, 2) : 0;
       const x = padL + i * slot + (slot - barW) / 2;
       const y = padT + chartH - bh;
-      const fill = wk === latestWk ? "var(--accent)" : "var(--blue)";
+      const fill = wk === latestWk ? "var(--blue-light)" : "var(--blue)";
       const rx = barW >= 6 ? 4 : 1;
       const gAttrs = mi > 0 ? ` class="week-bar" data-week="${wk}"` : "";
       const hitRect =

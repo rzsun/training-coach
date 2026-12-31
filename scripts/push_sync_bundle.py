@@ -11,7 +11,7 @@ Only machine-generated paths are included in the bundle so hand-edited files
 (data/profile.md, data/config.json, active training plans) are never clobbered:
   - data/runs/, data/strength/, data/health/, data/weather/, data/briefings/
   - data/coaching/checkin_*.md (automated Sunday evening check-ins)
-  - index.html, runs/, assets/ (from reports.repo_dir, if present)
+  - index.html, runs/, lifts/, checkins/, assets/ (from reports.repo_dir, if present)
 
 Usage:
     python3 scripts/push_sync_bundle.py
@@ -64,7 +64,7 @@ def _collect_paths(cfg: dict) -> list[tuple[Path, str]]:
 
     reports_dir = _resolve_reports_dir(cfg)
     if reports_dir is not None:
-        for name in ("index.html", "runs", "assets"):
+        for name in ("index.html", "runs", "lifts", "checkins", "assets"):
             src = reports_dir / name
             if src.exists():
                 items.append((src, name))

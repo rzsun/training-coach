@@ -41,5 +41,5 @@ Match depth to the request — **Full Check-In** (periodic review, weekly/monthl
    - **Ad hoc check-in:** Do not create a new `checkin_YYYY-MM-DD.md`; only update the active plan in `data/coaching/` or `data/profile.md` if a durable preference or plan adjustment comes out of the discussion.
    - Respect recovery sequencing (avoid hard threshold runs the day after heavy lower-body lifting).
    - **Commit & Push (Interactive Check-Ins):** Unattended scheduled syncs do not commit or push to GitHub, so at the end of a manual/interactive check-in:
-     - Run `python3 run_reports/generate.py --publish` to regenerate and push static run reports (when `reports.repo_dir` is configured in `data/config.json`).
+     - Run `python3 web/generate.py --publish` to regenerate and push the static site (dashboard, run reports, and check-ins; when `reports.repo_dir` is configured in `data/config.json`).
      - Run `gh auth status`, then commit and push the updated `data/` files (runs, strength, health, weather, and any new `data/coaching/checkin_YYYY-MM-DD.md`).
