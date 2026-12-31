@@ -3,7 +3,7 @@
 Generic running & strength coaching framework backed by Google Workspace (`gdrive`, `gsheets`, `gcalendar`). All athlete-specific config, profile, plans, and logs live under `data/` (override via `TRAINING_COACH_DATA_DIR`), keeping `AGENTS.md`, `.agents/skills/`, and `scripts/` shareable.
 
 ## Mode Guardrails
-- **Coaching, check-ins, strength sheet, or calendar briefings:** Use the matching workspace skill (`coaching-checkin`, `strength-sheet`, `daily-briefing`), read only `data/` (`data/profile.md`, `data/config.json`, `data/coaching/`, `data/runs/`, `data/strength/`, `data/health/`, `data/weather/`), and run `scripts/`. **Do not inspect `scripts/` source code** unless a script fails or the user asks for code/workflow changes.
+- **Coaching, check-ins, strength sheet, or calendar briefings:** Use the matching workspace skill (`coaching-checkin`, `strength-sheet`, `daily-briefing`), read only `data/` (`data/profile.md`, `data/config.json`, `data/coaching/`, `data/runs/`, `data/strength/`, `data/health/`, `data/weather/`, `data/briefings/`), and run `scripts/`. **Do not inspect `scripts/` source code** unless a script fails or the user asks for code/workflow changes.
 - **Code, workflow, or structural updates:** Edit `scripts/`, `automations/`, `templates/`, `AGENTS.md`, or `.agents/skills/`. **Do not run data sync scripts or read `data/`** unless needed to check a schema or debug a data issue.
 
 ## Google Workspace Scope Guardrails
@@ -11,7 +11,8 @@ Generic running & strength coaching framework backed by Google Workspace (`gdriv
 - **Calendar:** Only access the explicitly configured training calendar in `data/config.json` (`google.training_calendar_id`). **Do not list, search, or read** other calendars or unrelated events unless the user explicitly asks.
 
 ## Git & GitHub Guardrails
-- **Git push:** Always run `gh auth status` before `git push` in any fresh VM or session so the `gh` git credential helper is configured in `~/.gitconfig` (avoids HTTP 403).
+- **PII-free repo:** `training-coach` is shareable and must remain **PII-free** — never commit athlete names, personal locations, Google Drive/Sheet/Calendar IDs, or personal training data to tracked files (all athlete-specific config and data belong in `data/`).
+- **Git push:** On a local machine, run `git push` directly using local git credentials. Only run `gh auth status` before `git push` in a fresh remote VM or if `git push` fails with HTTP 403 (to configure the `gh` git credential helper in `~/.gitconfig`).
 
 ## Scripts
 Run from repo root (zero external dependencies; reads `data/config.json`):

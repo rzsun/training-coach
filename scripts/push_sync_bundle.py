@@ -9,7 +9,7 @@ commit any changes to git.
 
 Only machine-generated paths are included in the bundle so hand-edited files
 (data/profile.md, data/config.json, active training plans) are never clobbered:
-  - data/runs/, data/strength/, data/health/, data/weather/
+  - data/runs/, data/strength/, data/health/, data/weather/, data/briefings/
   - data/coaching/checkin_*.md (automated Sunday evening check-ins)
   - index.html, runs/, assets/ (from reports.repo_dir, if present)
 
@@ -52,7 +52,7 @@ def _collect_paths(cfg: dict) -> list[tuple[Path, str]]:
     """Return list of (source_path, archive_arcname) pairs to bundle."""
     items: list[tuple[Path, str]] = []
 
-    for sub in ("runs", "strength", "health", "weather"):
+    for sub in ("runs", "strength", "health", "weather", "briefings"):
         src = DATA_DIR / sub
         if src.exists():
             items.append((src, f"data/{sub}"))
