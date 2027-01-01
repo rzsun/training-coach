@@ -267,7 +267,7 @@
       return `
         <section class="section lift-ex-card">
           <div class="lift-ex-head">
-            <h2 style="margin:0;">${escHtml(g.exercise)}</h2>
+            <input type="text" class="lift-ex-name-input" data-rename-from="${escHtml(g.exercise)}" value="${escHtml(g.exercise)}" aria-label="Exercise name">
             <button type="button" class="btn btn-sm" data-action="addset" data-exercise="${escHtml(g.exercise)}">+ Set</button>
           </div>
           <div class="lift-set-list">${rowsHtml}</div>
@@ -278,9 +278,26 @@
 
   function handleContainerInput(e) {
     const el = e.target;
-    if (!el || !el.dataset || el.dataset.idx === undefined) return;
+    if (!el || !el.dataset) return;
     const sess = currentSession();
     if (!sess) return;
+
+    if (el.dataset.renameFrom !== undefined) {
+      const oldName = el.dataset.renameFrom;
+      const newName = el.value.trim();
+      if (!newName || newName === oldName) return;
+      (sess.sets || []).forEach((s) => {
+        if (s.exercise === oldName) s.exercise = newName;
+      });
+      el.dataset.renameFrom = newName;
+      const card = el.closest('.lift-ex-card');
+      const addBtn = card ? card.querySelector('button[data-action="addset"]') : null;
+      if (addBtn) addBtn.dataset.exercise = newName;
+      markDirty();
+      return;
+    }
+
+    if (el.dataset.idx === undefined) return;
     const idx = Number(el.dataset.idx);
     const field = el.dataset.field;
     if (!sess.sets[idx] || !field) return;

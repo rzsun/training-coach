@@ -824,6 +824,27 @@ a { color: inherit; text-decoration: none; }
   gap: 10px;
   margin-bottom: 10px;
 }
+.lift-ex-name-input {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 700;
+  font-family: inherit;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 4px 6px;
+  margin: -4px -6px;
+}
+.lift-ex-name-input:hover {
+  border-color: var(--border);
+}
+.lift-ex-name-input:focus {
+  outline: none;
+  background: var(--surface-2);
+  border-color: var(--link);
+}
 .lift-set-list {
   display: flex;
   flex-direction: column;
