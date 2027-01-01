@@ -36,7 +36,7 @@
   }).addTo(map);
 
   window.addEventListener("themechange", function () {
-    const d = isDark();
+    const d = typeof window.hcIsDark === "function" ? window.hcIsDark() : false;
     tiles.setUrl(tileUrl(d));
     polyline.setStyle({ color: d ? "#6cb6ff" : "#268bd2" });
   });
