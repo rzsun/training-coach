@@ -19,8 +19,8 @@ Always read before coaching or updating plans:
 Match depth to the request — **Full Check-In** (periodic review, weekly/monthly progress, or broad plan overhaul) vs. **Ad Hoc Check-In** (post-workout debrief, single-session issue, or quick training/recovery question):
 
 1. **Sync:**
-   - **Full check-in:** Run `python3 scripts/sync_all.py --skip-web` (syncs runs, historical weather, run metrics, shoe mileage, strength, strength metrics, health, and 7-day forecast in dependency order).
-   - **Ad hoc check-in:** Sync only the relevant domain via `python3 scripts/sync_all.py --only ...` (e.g., `strength,strength_metrics` for lifting; `import_runs,weather_hr,run_metrics,shoe_mileage,forecast` for running; `health` for recovery/readiness/weight/health metrics); skip sync if the question doesn't depend on new logged data.
+   - **Full check-in:** Run `python3 scripts/sync_all.py --skip-web` (syncs runs, historical weather, run metrics, shoe mileage, strength metrics, health, and 7-day forecast in dependency order).
+   - **Ad hoc check-in:** Sync only the relevant domain via `python3 scripts/sync_all.py --only ...` (e.g., `strength_metrics` for lifting; `import_runs,weather_hr,run_metrics,shoe_mileage,forecast` for running; `health` for recovery/readiness/weight/health metrics); skip sync if the question doesn't depend on new logged data.
 2. **Analyze / Benchmark:**
    - **Full check-in:**
      - Exclude any non-representative or handicapped run types defined in `data/profile.md` (e.g., flagged via `is_commute == true`, backpack commutes, stroller runs, etc.) when evaluating aerobic efficiency or easy pace.

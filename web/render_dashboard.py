@@ -425,7 +425,6 @@ def render_dashboard_page(
     checkins: list[dict[str, Any]],
     lifts_by_date: dict[str, list[dict[str, str]]],
     athlete_name: str,
-    strength_sheet_id: str | None = None,
     shoe_summary: dict[str, Any] | None = None,
 ) -> str:
     """Render the main Hybrid Coach dashboard (index.html)."""
@@ -539,12 +538,6 @@ def render_dashboard_page(
         """
     else:
         past_checkins_html = ""
-
-    sheet_link_html = (
-        f'<a class="pill-link" href="https://docs.google.com/spreadsheets/d/{esc(strength_sheet_id)}/edit" target="_blank" rel="noopener">📋 Lifting Tracker</a>'
-        if strength_sheet_id
-        else ""
-    )
 
     dashboard_payload = {
         "today": today_iso,

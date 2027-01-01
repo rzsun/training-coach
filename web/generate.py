@@ -130,7 +130,6 @@ def main() -> None:
 
     athlete_name = cfg.get("athlete_name", "Athlete")
     hr_zones = cfg.get("hr_zones_bpm", {})
-    strength_sheet_id = cfg.get("google", {}).get("strength_sheet_id")
 
     briefings = load_briefings(DATA_DIR)
     checkins = load_checkins(DATA_DIR)
@@ -175,7 +174,6 @@ def main() -> None:
             checkins=checkins,
             lifts_by_date=lifts_by_date,
             athlete_name=athlete_name,
-            strength_sheet_id=strength_sheet_id,
             shoe_summary=shoe_summary,
         ),
         encoding="utf-8",

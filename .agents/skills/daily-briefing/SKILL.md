@@ -1,36 +1,28 @@
 ---
 name: daily-briefing
-description: Create or update the daily Hybrid Coach calendar briefing event on Google Calendar (google.training_calendar_id) with the weekly scorecard, recap, and coaching notes.
+description: Create or update the daily Hybrid Coach Markdown briefings (data/briefings/YYYY-MM-DD.md) for the PWA dashboard with the weekly scorecard, recap, and coaching notes.
 ---
 
-# Daily Calendar Briefing (`google.training_calendar_id`)
+# Daily Briefing (`data/briefings/YYYY-MM-DD.md`)
 
-**Scope guardrail:** Only read `data/` (`data/config.json`, `data/coaching/`, `data/runs/`, `data/strength/`, `data/health/`, `data/weather/`, `data/briefings/`) and run `gcalendar`. Do not inspect `scripts/` source code unless a command errors.
+**Scope guardrail:** Only read `data/` (`data/config.json`, `data/coaching/`, `data/runs/`, `data/strength/`, `data/health/`, `data/weather/`, `data/briefings/`, `data/shoes/`). Do not inspect `scripts/` source code unless a command errors.
 
-## Event Spec
-- **Title:** `🏃 Hybrid Coach` (short for watch/lock screen).
-- **Color:** `--color 6` (Tangerine / running orange).
-- **Upsert (Today & Tomorrow):** Upsert the `🏃 Hybrid Coach` all-day transparent event for **both `<TODAY>` and `<TOMORROW>`** so the athlete can see what is coming up tomorrow the night before:
-  - For each target date (`<DATE>`, with `<NEXT_DATE>` = `<DATE> + 1 day`), check `gcalendar readonly events --cal <id> --date <DATE> --json`; update in place if present, otherwise create an all-day transparent event (`--all-day --start <DATE> --end <NEXT_DATE> --transparency transparent --color 6`).
-  - Also write each upserted date's briefing in Markdown to `data/briefings/<DATE>.md` (creating `data/briefings/` if needed) using `## 📊 **Weekly Scorecard** *(X.X mi)*`, `## 🧠 **Coaching Notes**`, and `## 🏃 **Weekly Recap**` with `- ` bullets, so daily briefings are archived cleanly in `data/` and rendered by `web/generate.py`.
-  - **Same ISO week (Mon–Sat):** `<TODAY>` and `<TOMORROW>` share the same current-week scorecard, recap, and coaching notes (tomorrow's event will be refreshed again in place once it becomes today).
+## Briefing Spec
+- **Today & Tomorrow:** Write or update the Markdown briefing file `data/briefings/<DATE>.md` (creating `data/briefings/` if needed) for **both `<TODAY>` and `<TOMORROW>`** so the athlete can see what is coming up tomorrow the night before in the PWA dashboard (`web/generate.py`):
+  - **Same ISO week (Mon–Sat):** `<TODAY>` and `<TOMORROW>` share the same current-week scorecard, recap, and coaching notes (tomorrow's briefing will be refreshed again once it becomes today).
   - **Week rollover (Sunday):** `<TODAY>` (Sunday) reflects the finishing ISO week's scorecard/wrap-up; `<TOMORROW>` (Monday) previews the **upcoming ISO week** (fresh `0/Y` scorecard for the new week, upcoming priorities/open block targets, and any weather-unfeasible days in the new week).
 
-## HTML Description Template
-```html
-📊 <b>Weekly Scorecard</b> <i>(X.X mi)</i>
-• ✅/⬜ <b>&lt;Block&gt;:</b> X/Y <i>(inferred from active plan in data/coaching/)</i>
+## Markdown Template
+```markdown
+## 📊 **Weekly Scorecard** *(X.X mi)*
+- ✅/⬜ **<Block>:** X/Y *(inferred from active plan in data/coaching/)*
 
-🧠 <b>Coaching Notes</b>
-• <2–3 concise bullets: trend/recovery notes (including notable signals from data/health/health_metrics.json when populated), open block targets, sequencing guardrails, and any weather-unfeasible days from data/weather/forecast.json>
+## 🧠 **Coaching Notes**
+- <2–3 concise bullets: trend/recovery notes (including notable signals from data/health/health_metrics.json when populated), open block targets, sequencing guardrails, and any weather-unfeasible days from data/weather/forecast.json>
 
-🏃 <b>Weekly Recap</b>
-• <b><a href="<reports.base_url>/runs/<id>.html">&lt;Day&gt; Run (&lt;X.XX mi&gt;)</a>:</b> &lt;Pace&gt;/mi <i>(GAP &lt;GAP&gt;)</i> · HR &lt;AvgHR&gt; · AE &lt;AE&gt; · RelEff &lt;RE&gt; <i>(add · &lt;E&gt;/&lt;M&gt;/&lt;H&gt;% , · Decoup &lt;±X.X%&gt;, and · Route &lt;±Xs/mi faster/slower/steady vs N&gt; when available from data/runs/run_metrics.json; omit fields that are null or redundant; omit the &lt;a&gt; wrapper if reports.base_url is not configured)</i>
-• <b>&lt;Day&gt; Lift:</b> <concise summary of logged strength session>
-
-📈 <a href="<reports.base_url>/">Open Run Reports</a> <i>(include when reports.base_url is set in data/config.json)</i>
-📋 <a href="https://docs.google.com/spreadsheets/d/<strength_sheet_id>/edit">Open Lifting Tracker</a>
-💬 <a href="https://antigravity.google.com">Talk to Coach (Antigravity)</a>
+## 🏃 **Weekly Recap**
+- **[<Day> Run (<X.XX mi>)](<reports.base_url>/runs/<id>.html):** <Pace>/mi *(GAP <GAP>)* · HR <AvgHR> · AE <AE> · RelEff <RE> *(add · <E>/<M>/<H>%, · Decoup <±X.X%>, and · Route <±Xs/mi faster/slower/steady vs N> when available from data/runs/run_metrics.json; omit fields that are null or redundant; omit the link if reports.base_url is not configured)*
+- **<Day> Lift:** <concise summary of logged strength session>
 ```
 
 ## Weather Feasibility (Exception-Only)

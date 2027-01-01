@@ -1,6 +1,6 @@
 # Hybrid Coach
 
-An open-source, agent-friendly running & strength coaching framework backed by Google Workspace (`gdrive`, `gsheets`, `gcalendar`) and Open-Meteo.
+An open-source, agent-friendly running & strength coaching framework backed by Google Workspace (`gdrive`, `gsheets`) and Open-Meteo.
 
 All scripts use **Python 3 standard library only** (zero external dependencies). Athlete-specific data, configs, logs, and plans live outside the repo (via a gitignored `data/` symlink or `HYBRID_COACH_DATA_DIR`), keeping the framework completely standalone.
 
@@ -8,10 +8,10 @@ All scripts use **Python 3 standard library only** (zero external dependencies).
 
 - **Run Sync & Analytics:** Pulls `.fit` files exported by HealthFit from Google Drive, computes Relative Effort, TRIMP, aerobic decoupling, pace/HR efficiency, and route matching.
 - **Weather Normalization & Forecast:** Fetches historical Open-Meteo weather for every run to compute heat/humidity-normalized HR, plus a 7-day run feasibility forecast.
-- **Strength & Health Tracking:** Bidirectionally syncs a Google Sheet strength tracker (with double-progression support, Tiered INOL difficulty metrics, and a mobile-first **Log Lifts** PWA) alongside HealthFit health metrics (resting HR, HRV, sleep, weight).
+- **Strength & Health Tracking:** Tracks strength sessions via a mobile-first **Log Lifts** PWA (with double-progression support and Tiered INOL difficulty metrics) alongside HealthFit health metrics (resting HR, HRV, sleep, weight).
 - **Shoe Rotation Tracker:** Zero-server shoe rotation and mileage tracking via CLI (`scripts/shoes.py`, `scripts/compute_shoe_mileage.py`) and an interactive Shoes PWA page.
 - **Static Dashboard & iOS PWA:** Generates a self-contained static site ready for GitHub Pages and iPhone Home Screen installation — including an interactive training dashboard (color-coded calendar, daily briefings, weekly volume), per-run reports (Leaflet maps, Z1–Z5 HR zone bars, mile splits), per-lift reports (Tiered INOL), check-in reports, Shoes tracker, and mobile Log Lifts logger.
-- **AI Coaching Skills & Daily Briefings:** Includes reusable agent skills (`coaching-checkin`, `strength-sheet`, `daily-briefing`) and a daily sync runbook (`automations/daily_sync.md`) that archives briefings and upserts daily training briefings onto Google Calendar.
+- **AI Coaching Skills & Daily Briefings:** Includes reusable agent skills (`coaching-checkin`, `daily-briefing`) and a daily sync runbook (`automations/daily_sync.md`) that archives daily briefings for the PWA dashboard.
 
 ---
 
@@ -19,7 +19,7 @@ All scripts use **Python 3 standard library only** (zero external dependencies).
 
 - **Python 3.10+** (no `pip install` needed)
 - **HealthFit** (iOS) or another exporter writing `.fit` files to a Google Drive folder (and optionally Health Metrics to a Google Sheet)
-- **Google Workspace CLI tools / agent plugins:** `gdrive`, `gsheets`, and `gcalendar` authenticated to your Google account
+- **Google Workspace CLI tools / agent plugins:** `gdrive` and `gsheets` authenticated to your Google account
 
 ---
 
@@ -64,9 +64,7 @@ cp templates/profile.example.md data/profile.md
 Edit `data/config.json` with your details:
 - `athlete_name` & `timezone` (IANA timezone, e.g. `America/New_York`)
 - `google.healthfit_drive_folder_id`: Google Drive folder ID where HealthFit exports `.fit` files
-- `google.strength_sheet_id`: Google Sheet ID for your strength tracker
 - `google.health_metrics_sheet_id`: Google Sheet ID for HealthFit's Health Metrics export
-- `google.training_calendar_id`: Dedicated Google Calendar ID for daily training briefings
 - `google.sync_drive_folder_id` *(optional)*: Google Drive folder ID for uploading `hybrid-coach-sync.tar.gz` (used for remote automation sync via GitHub Actions)
 - `hr_zones_bpm`: Your Z1–Z4 upper bounds (Z5 is above `z4_max`)
 - `commute_filter` *(optional)*: Bounding box & time window to tag commute runs separately from aerobic benchmarks
@@ -104,7 +102,7 @@ cd ../hybrid-coach
 Run all commands from the `hybrid-coach` repo root. Use `scripts/sync_all.py` as the single entrypoint for the full data sync and site generation pipeline:
 
 ```bash
-# Run the full pipeline (runs, weather, run metrics, shoe mileage, strength, strength metrics, health, forecast, static site)
+# Run the full pipeline (runs, weather, run metrics, shoe mileage, strength metrics, health, forecast, static site)
 python3 scripts/sync_all.py
 
 # Common flags
@@ -112,7 +110,7 @@ python3 scripts/sync_all.py --publish          # Also commit & push reports.repo
 python3 scripts/sync_all.py --skip-weather     # Skip Open-Meteo historical weather & forecast
 python3 scripts/sync_all.py --skip-web         # Sync data only (skip web/generate.py)
 python3 scripts/sync_all.py --push-bundle      # Also bundle & upload to Google Drive sync folder
-python3 scripts/sync_all.py --only strength,strength_metrics  # Run a targeted subset of steps
+python3 scripts/sync_all.py --only strength_metrics  # Run a targeted subset of steps
 python3 scripts/sync_all.py --dry-run          # Preview the exact commands without executing
 ```
 
@@ -124,7 +122,6 @@ python3 scripts/augment_weather_hr.py              # Historical weather & normal
 python3 scripts/compute_run_metrics.py             # Relative Effort, TRIMP, decoupling, routes -> data/runs/run_metrics.{json,csv}
 python3 scripts/compute_shoe_mileage.py            # Per-shoe mileage & alerts -> data/shoes/summary.json
 python3 scripts/shoes.py status                    # Manage shoe rotation (add, retire, set-default, assign, status)
-python3 scripts/sync_strength.py                   # Bidirectionally sync strength tracker <-> data/strength/strength_log.json
 python3 scripts/compute_strength_metrics.py        # Tiered INOL strength metrics -> data/strength/strength_metrics.json
 python3 scripts/sync_health.py                     # Sync HealthFit health metrics -> data/health/health_metrics.json
 python3 scripts/fetch_weather_forecast.py          # 7-day weather forecast & run feasibility -> data/weather/forecast.json
@@ -140,9 +137,8 @@ This repo ships with agent instructions and skills that work with Antigravity (o
 
 - **`AGENTS.md`**: Core rules, mode guardrails, and Google Workspace scope restrictions.
 - **`.agents/skills/coaching-checkin/`**: Interactive coaching check-ins, weekly reviews, and training plan updates.
-- **`.agents/skills/strength-sheet/`**: Inspecting and updating the Google Sheet strength tracker with double progression.
-- **`.agents/skills/daily-briefing/`**: Upserting today's and tomorrow's `Hybrid Coach` all-day briefing events on Google Calendar.
-- **`automations/daily_sync.md`**: Zero-touch scheduled runbook (recommended 3x daily) that syncs all data, regenerates reports, updates calendar briefings, and runs a full check-in on Sunday evenings.
+- **`.agents/skills/daily-briefing/`**: Generating today's and tomorrow's Markdown briefings (`data/briefings/YYYY-MM-DD.md`) for the PWA dashboard.
+- **`automations/daily_sync.md`**: Zero-touch scheduled runbook (recommended 3x daily) that syncs all data, regenerates reports and daily briefings, and runs a full check-in on Sunday evenings.
 
 ### Remote Automation Sync (Google Drive → GitHub Actions)
 

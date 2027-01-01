@@ -4,10 +4,7 @@
   "google": {
     "healthfit_drive_folder_id": "YOUR_GOOGLE_DRIVE_HEALTHFIT_FOLDER_ID",
     "sync_drive_folder_id": "YOUR_OPTIONAL_GDRIVE_SYNC_FOLDER_ID",
-    "strength_sheet_id": "YOUR_GOOGLE_SHEET_SPREADSHEET_ID",
-    "health_metrics_sheet_id": "YOUR_HEALTHFIT_HEALTH_METRICS_SHEET_ID",
-    "training_calendar_id": "YOUR_GOOGLE_CALENDAR_ID",
-    "training_calendar_name": "Training"
+    "health_metrics_sheet_id": "YOUR_HEALTHFIT_HEALTH_METRICS_SHEET_ID"
   },
   "reports": {
     "repo_dir": "../hybrid-coach-data",

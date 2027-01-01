@@ -6,12 +6,11 @@ Runs the full pipeline in deterministic dependency order:
   2. weather_hr        (scripts/augment_weather_hr.py)
   3. run_metrics       (scripts/compute_run_metrics.py)
   4. shoe_mileage      (scripts/compute_shoe_mileage.py)
-  5. strength          (scripts/sync_strength.py)
-  6. strength_metrics  (scripts/compute_strength_metrics.py)
-  7. health            (scripts/sync_health.py)
-  8. forecast          (scripts/fetch_weather_forecast.py)
-  9. web               (web/generate.py [--publish])
- 10. push_bundle       (scripts/push_sync_bundle.py; opt-in via --push-bundle)
+  5. strength_metrics  (scripts/compute_strength_metrics.py)
+  6. health            (scripts/sync_health.py)
+  7. forecast          (scripts/fetch_weather_forecast.py)
+  8. web               (web/generate.py [--publish])
+  9. push_bundle       (scripts/push_sync_bundle.py; opt-in via --push-bundle)
 
 Usage:
     python3 scripts/sync_all.py
@@ -19,7 +18,7 @@ Usage:
     python3 scripts/sync_all.py --skip-web
     python3 scripts/sync_all.py --publish
     python3 scripts/sync_all.py --push-bundle
-    python3 scripts/sync_all.py --only strength,strength_metrics
+    python3 scripts/sync_all.py --only strength_metrics
     python3 scripts/sync_all.py --dry-run
 """
 
@@ -49,7 +48,6 @@ PIPELINE_STEPS: tuple[Step, ...] = (
     Step("weather_hr", "Fetch historical weather & compute normalized HR", "scripts/augment_weather_hr.py"),
     Step("run_metrics", "Compute run metrics (Relative Effort, TRIMP, decoupling, routes)", "scripts/compute_run_metrics.py"),
     Step("shoe_mileage", "Compute per-shoe mileage & alerts", "scripts/compute_shoe_mileage.py"),
-    Step("strength", "Bidirectionally sync strength tracker", "scripts/sync_strength.py"),
     Step("strength_metrics", "Compute Tiered INOL strength metrics", "scripts/compute_strength_metrics.py"),
     Step("health", "Sync HealthFit health metrics", "scripts/sync_health.py"),
     Step("forecast", "Fetch 7-day weather forecast & run feasibility", "scripts/fetch_weather_forecast.py"),
@@ -82,7 +80,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--skip-strength",
         action="store_true",
-        help="Skip strength sync & metrics (strength, strength_metrics).",
+        help="Skip strength metrics (strength_metrics).",
     )
     parser.add_argument(
         "--skip-health",
@@ -135,7 +133,7 @@ def resolve_steps(args: argparse.Namespace) -> list[tuple[Step, list[str]]]:
     if args.skip_weather:
         skip_set.update({"weather_hr", "forecast"})
     if args.skip_strength:
-        skip_set.update({"strength", "strength_metrics"})
+        skip_set.add("strength_metrics")
     if args.skip_health:
         skip_set.add("health")
     if args.skip_web:
