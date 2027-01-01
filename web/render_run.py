@@ -248,7 +248,7 @@ def _weather_icon_svg(run: dict[str, Any]) -> str:
     return f"{svg_open}{body}</svg>"
 
 
-def _render_mile_splits_section(run: dict[str, Any]) -> str:
+def _render_mile_splits_section(run: dict[str, Any], hr_zones: dict[str, Any]) -> str:
     splits = run.get("mile_splits")
     if not (isinstance(splits, list) and splits):
         return ""
@@ -278,14 +278,15 @@ def _render_mile_splits_section(run: dict[str, Any]) -> str:
             elev_str = f"{elev_ft:+d} ft" if elev_ft != 0 else "0 ft"
         else:
             elev_str = "—"
-        hr_str = fmt_num(s.get("avg_hr"), 0, " bpm")
-        is_fastest = len(paces) > 1 and p is not None and float(p) == min_p
-        bar_cls = "split-bar-fill fastest" if is_fastest else "split-bar-fill"
+        hr_val = s.get("avg_hr")
+        hr_str = fmt_num(hr_val, 0, " bpm")
+        hr_col = _hr_color(float(hr_val) if hr_val is not None else None, hr_zones)
+        bar_style = f"width:{bar_w:.1f}%" + (f";background:{hr_col}" if hr_col else "")
         rows.append(
             f'<tr>'
             f'<td><strong>{esc(label)}</strong></td>'
             f'<td style="font-variant-numeric:tabular-nums;">{pace_str}</td>'
-            f'<td class="split-bar-col"><div class="split-bar-track"><div class="{bar_cls}" style="width:{bar_w:.1f}%"></div></div></td>'
+            f'<td class="split-bar-col"><div class="split-bar-track"><div class="split-bar-fill" style="{bar_style}"></div></div></td>'
             f'<td style="font-variant-numeric:tabular-nums;">{elev_str}</td>'
             f'<td style="font-variant-numeric:tabular-nums;">{hr_str}</td>'
             f'</tr>'
@@ -408,7 +409,7 @@ def render_run_page(
 
     route_html = _render_route_section(run, pace, ae_raw)
     zones_html = _render_hr_analysis_section(run, hr_zones, moving_sec)
-    mile_splits_html = _render_mile_splits_section(run)
+    mile_splits_html = _render_mile_splits_section(run, hr_zones)
     splits_html = _render_half_splits_section(run)
 
     route_points = run.get("route_points") or []

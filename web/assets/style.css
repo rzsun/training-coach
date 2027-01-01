@@ -369,9 +369,6 @@ a { color: inherit; text-decoration: none; }
   background: var(--link);
   border-radius: 999px;
 }
-.split-bar-fill.fastest {
-  background: var(--green);
-}
 @media (max-width: 480px) {
   .split-bar-col { display: none; }
 }
