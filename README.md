@@ -101,36 +101,35 @@ cd ../hybrid-coach
 
 ## Usage
 
-Run all commands from the `hybrid-coach` repo root:
+Run all commands from the `hybrid-coach` repo root. Use `scripts/sync_all.py` as the single entrypoint for the full data sync and site generation pipeline:
 
 ```bash
-# 1. Pull new .fit runs from Google Drive -> data/runs/activities.json + weekly_summary.csv
-python3 scripts/import_fit_files.py --from-gdrive
+# Run the full pipeline (runs, weather, run metrics, shoe mileage, strength, strength metrics, health, forecast, static site)
+python3 scripts/sync_all.py
 
-# 2. Fetch historical weather & compute normalized HR -> data/runs/runs_weather_normalized.{csv,json}
-python3 scripts/augment_weather_hr.py
+# Common flags
+python3 scripts/sync_all.py --publish          # Also commit & push reports.repo_dir
+python3 scripts/sync_all.py --skip-weather     # Skip Open-Meteo historical weather & forecast
+python3 scripts/sync_all.py --skip-web         # Sync data only (skip web/generate.py)
+python3 scripts/sync_all.py --push-bundle      # Also bundle & upload to Google Drive sync folder
+python3 scripts/sync_all.py --only strength,strength_metrics  # Run a targeted subset of steps
+python3 scripts/sync_all.py --dry-run          # Preview the exact commands without executing
+```
 
-# 3. Compute run metrics (Relative Effort, TRIMP, decoupling, routes) -> data/runs/run_metrics.{json,csv}
-python3 scripts/compute_run_metrics.py
+You can also run individual scripts directly when needed:
 
-# 4. Track shoe rotation & compute per-shoe mileage -> data/shoes/summary.json
-python3 scripts/compute_shoe_mileage.py
-python3 scripts/shoes.py status
-
-# 5. Bidirectionally sync strength tracker & compute Tiered INOL metrics, plus sync health metrics
-python3 scripts/sync_strength.py
-python3 scripts/compute_strength_metrics.py
-python3 scripts/sync_health.py
-
-# 6. Fetch 7-day weather forecast & run feasibility -> data/weather/forecast.json
-python3 scripts/fetch_weather_forecast.py
-
-# 7. Generate static site & PWA (use --publish locally to commit & push reports.repo_dir)
-python3 web/generate.py
-python3 web/generate.py --publish
-
-# 8. (Optional — for remote agents where git push is blocked) Bundle generated data & site -> Google Drive
-python3 scripts/push_sync_bundle.py
+```bash
+python3 scripts/import_fit_files.py --from-gdrive  # Pull new .fit runs -> data/runs/activities.json + weekly_summary.csv
+python3 scripts/augment_weather_hr.py              # Historical weather & normalized HR -> data/runs/runs_weather_normalized.{csv,json}
+python3 scripts/compute_run_metrics.py             # Relative Effort, TRIMP, decoupling, routes -> data/runs/run_metrics.{json,csv}
+python3 scripts/compute_shoe_mileage.py            # Per-shoe mileage & alerts -> data/shoes/summary.json
+python3 scripts/shoes.py status                    # Manage shoe rotation (add, retire, set-default, assign, status)
+python3 scripts/sync_strength.py                   # Bidirectionally sync strength tracker <-> data/strength/strength_log.json
+python3 scripts/compute_strength_metrics.py        # Tiered INOL strength metrics -> data/strength/strength_metrics.json
+python3 scripts/sync_health.py                     # Sync HealthFit health metrics -> data/health/health_metrics.json
+python3 scripts/fetch_weather_forecast.py          # 7-day weather forecast & run feasibility -> data/weather/forecast.json
+python3 web/generate.py [--publish]                # Generate static site & PWA
+python3 scripts/push_sync_bundle.py                # Bundle generated data & site -> Google Drive
 ```
 
 ---

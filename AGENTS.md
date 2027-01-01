@@ -17,6 +17,7 @@ Generic running & strength coaching framework backed by Google Workspace (`gdriv
 ## Scripts
 Run from repo root (zero external dependencies; reads `data/config.json`):
 ```bash
+python3 scripts/sync_all.py                         # Full pipeline entrypoint (--skip-weather, --skip-web, --publish, --push-bundle, --only, --dry-run)
 python3 scripts/import_fit_files.py --from-gdrive   # Pull new HealthFit .fit runs -> data/runs/activities.json + weekly_summary.csv
 python3 scripts/compute_run_metrics.py              # Compute run metrics (Relative Effort, TRIMP) -> data/runs/run_metrics.{json,csv}
 python3 scripts/compute_strength_metrics.py         # Compute Tiered INOL strength metrics -> data/strength/strength_metrics.json
