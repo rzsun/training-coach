@@ -1,12 +1,17 @@
 (function () {
   'use strict';
 
-  // Shares the exact same GitHub PAT config as shoes.js
-  const STORAGE_KEYS = {
-    token: 'tc_gh_token',
-    repo: 'tc_gh_repo',
-    branch: 'tc_gh_branch',
-  };
+  const {
+    $,
+    escHtml,
+    showToast,
+    setStatus,
+    getConfig,
+    saveConfig,
+    ghFetchJson,
+    ghPutJson,
+  } = window.HC;
+
   const LOG_PATH = 'data/strength/strength_log.json';
   const DRAFT_PREFIX = 'tc_lift_draft_';
 
@@ -17,109 +22,6 @@
     dirty: false,
     busy: false,
   };
-
-  const $ = (id) => document.getElementById(id);
-
-  function showToast(msg, durationMs) {
-    const el = $('toast');
-    if (!el) return;
-    el.textContent = msg;
-    el.classList.add('show');
-    clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => el.classList.remove('show'), durationMs || 2600);
-  }
-
-  function setStatus(msg) {
-    const el = $('sync-status');
-    if (el) el.textContent = msg;
-  }
-
-  function getConfig() {
-    return {
-      token: localStorage.getItem(STORAGE_KEYS.token) || '',
-      repo: localStorage.getItem(STORAGE_KEYS.repo) || '',
-      branch: localStorage.getItem(STORAGE_KEYS.branch) || 'main',
-    };
-  }
-
-  function saveConfig(token, repo, branch) {
-    localStorage.setItem(STORAGE_KEYS.token, token.trim());
-    localStorage.setItem(STORAGE_KEYS.repo, repo.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, ''));
-    localStorage.setItem(STORAGE_KEYS.branch, (branch || 'main').trim() || 'main');
-  }
-
-  function encodeBase64Utf8(str) {
-    const bytes = new TextEncoder().encode(str);
-    let bin = '';
-    for (let i = 0; i < bytes.length; i++) {
-      bin += String.fromCharCode(bytes[i]);
-    }
-    return btoa(bin);
-  }
-
-  function decodeBase64Utf8(b64) {
-    const bin = atob(b64.replace(/\n/g, ''));
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bytes.length; i++) {
-      bytes[i] = bin.charCodeAt(i);
-    }
-    return new TextDecoder().decode(bytes);
-  }
-
-  function escHtml(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
-  async function ghFetchJson(path) {
-    const cfg = getConfig();
-    const url = `https://api.github.com/repos/${cfg.repo}/contents/${path}?ref=${encodeURIComponent(cfg.branch)}`;
-    const res = await fetch(url, {
-      headers: {
-        Authorization: `Bearer ${cfg.token}`,
-        Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28',
-      },
-      cache: 'no-store',
-    });
-    if (!res.ok) {
-      const errText = await res.text();
-      throw new Error(`GitHub ${res.status}: ${errText.slice(0, 140)}`);
-    }
-    const meta = await res.json();
-    const text = decodeBase64Utf8(meta.content || '');
-    return { data: JSON.parse(text), sha: meta.sha };
-  }
-
-  async function ghPutJson(path, obj, sha, message) {
-    const cfg = getConfig();
-    const url = `https://api.github.com/repos/${cfg.repo}/contents/${path}`;
-    const body = {
-      message,
-      content: encodeBase64Utf8(JSON.stringify(obj, null, 2) + '\n'),
-      branch: cfg.branch,
-    };
-    if (sha) body.sha = sha;
-    const res = await fetch(url, {
-      method: 'PUT',
-      headers: {
-        Authorization: `Bearer ${cfg.token}`,
-        Accept: 'application/vnd.github+json',
-        'Content-Type': 'application/json',
-        'X-GitHub-Api-Version': '2022-11-28',
-      },
-      body: JSON.stringify(body),
-    });
-    if (!res.ok) {
-      const errText = await res.text();
-      throw new Error(`GitHub ${res.status}: ${errText.slice(0, 140)}`);
-    }
-    const out = await res.json();
-    return out.content ? out.content.sha : null;
-  }
 
   function currentSession() {
     if (!state.log || !Array.isArray(state.log.sessions)) return null;

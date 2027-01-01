@@ -15,8 +15,7 @@ from .formatting import (
     fmt_pace,
     fmt_short_date,
     fmt_zone_time,
-    render_pwa_head,
-    render_topbar,
+    render_page,
     trend_badge,
 )
 
@@ -445,20 +444,7 @@ def render_run_page(
     else:
         shoe_sub = ""
 
-    return f"""<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  {render_pwa_head(root="../")}
-  <title>{name} · {fmt_short_date(run.get("start_date_local") or run.get("date"))}</title>
-  <script>(function(){{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}})();</script>
-  <link rel="stylesheet" href="../assets/style.css">
-  <script src="../assets/theme.js" defer></script>{map_head}
-</head>
-<body>
-  <div class="container">
-    {render_topbar("runs", root="../", is_detail=True)}
-
+    body = f"""
     <header class="hero">
       <div class="hero-header">
         <h1>{name}</h1>
@@ -534,8 +520,14 @@ def render_run_page(
       <div>{f'<a href="{esc(next_id)}.html">Older Run →</a>' if next_id else ""}</div>
     </nav>
 
-    <div class="footer">Run ID {esc(rid)}</div>
-  </div>
-</body>
-</html>
-"""
+    <div class="footer">Run ID {esc(rid)}</div>"""
+
+    raw_name = str(run.get("name") or "Run")
+    return render_page(
+        title=f'{raw_name} · {fmt_short_date(run.get("start_date_local") or run.get("date"))}',
+        body=body,
+        active="runs",
+        root="../",
+        is_detail=True,
+        extra_head=map_head,
+    )

@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 import json
 from typing import Any
 
-from .formatting import esc, fmt_num, fmt_pace, fmt_short_date, render_pwa_head, render_topbar, trend_badge
+from .formatting import esc, fmt_num, fmt_pace, fmt_short_date, render_page, trend_badge
 
 
 def _build_weekly_series(runs: list[dict[str, Any]]) -> list[list[Any]]:
@@ -202,20 +202,7 @@ def render_index_page(runs: list[dict[str, Any]], athlete_name: str) -> str:
         </a>
         """)
 
-    return f"""<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  {render_pwa_head(root="../")}
-  <title>Run Reports</title>
-  <script>(function(){{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}})();</script>
-  <link rel="stylesheet" href="../assets/style.css">
-  <script src="../assets/theme.js" defer></script>
-  <script src="../assets/index.js" defer></script>
-</head>
-<body>
-  <div class="container">
-    {render_topbar("runs", root="../", is_detail=False)}
+    body = f"""
     <header class="hero">
       <div class="hero-header">
         <h1>Run Reports</h1>
@@ -263,8 +250,13 @@ def render_index_page(runs: list[dict[str, Any]], athlete_name: str) -> str:
       {"".join(cards)}
     </div>
 
-    <div class="footer">Generated {datetime.now().strftime("%Y-%m-%d %H:%M")}</div>
-  </div>
-</body>
-</html>
-"""
+    <div class="footer">Generated {datetime.now().strftime("%Y-%m-%d %H:%M")}</div>"""
+
+    return render_page(
+        title="Run Reports",
+        body=body,
+        active="runs",
+        root="../",
+        is_detail=False,
+        scripts=("assets/index.js",),
+    )

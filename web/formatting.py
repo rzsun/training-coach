@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import html
+import json
 import math
 from datetime import datetime
-from typing import Any
+from typing import Any, Sequence
 
 M_TO_MI = 1609.344
 M_TO_FT = 3.28084
@@ -167,3 +168,47 @@ def render_topbar(active: str, root: str = "", is_detail: bool = False) -> str:
         '<button id="theme-toggle" class="theme-toggle" type="button" aria-label="Toggle dark mode"></button>'
         '</nav>'
     )
+
+
+def safe_json_script(element_id: str, payload: Any) -> str:
+    """Serialize `payload` into a `<script type="application/json">` tag safely."""
+    raw = json.dumps(payload, separators=(",", ":")).replace("</", "<\\/")
+    return f'<script id="{esc(element_id)}" type="application/json">{raw}</script>'
+
+
+def render_page(
+    *,
+    title: str,
+    body: str,
+    active: str,
+    root: str = "",
+    is_detail: bool = False,
+    scripts: Sequence[str] = (),
+    extra_head: str = "",
+    body_class: str = "",
+    after_container: str = "",
+) -> str:
+    """Render the standard Hybrid Coach HTML5 page shell."""
+    script_tags = "".join(
+        f'\n  <script src="{root}{esc(src)}" defer></script>' for src in scripts
+    )
+    body_attr = f' class="{esc(body_class)}"' if body_class else ""
+    after_html = f"\n{after_container}" if after_container else ""
+    return f"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  {render_pwa_head(root=root)}
+  <title>{esc(title)}</title>
+  <script>(function(){{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}})();</script>
+  <link rel="stylesheet" href="{root}assets/style.css">
+  <script src="{root}assets/theme.js" defer></script>{script_tags}{extra_head}
+</head>
+<body{body_attr}>
+  <div class="container">
+    {render_topbar(active, root=root, is_detail=is_detail)}
+{body}
+  </div>{after_html}
+</body>
+</html>
+"""

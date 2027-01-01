@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 from typing import Any
 
-from .formatting import esc, fmt_short_date, render_pwa_head, render_topbar
+from .formatting import esc, fmt_short_date, render_page
 
 # Exercise tier classifier (matches scripts/compute_strength_metrics.py)
 _TIER2_OVERRIDE_RE = re.compile(
@@ -299,20 +299,7 @@ def render_lifts_index_page(sessions: list[dict[str, Any]], strength_log: dict[s
         </a>
         """)
 
-    return f"""<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  {render_pwa_head(root="../")}
-  <title>Lift Reports</title>
-  <script>(function(){{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}})();</script>
-  <link rel="stylesheet" href="../assets/style.css">
-  <script src="../assets/theme.js" defer></script>
-</head>
-<body>
-  <div class="container">
-    {render_topbar("lifts", root="../", is_detail=False)}
-
+    body = f"""
     <header class="hero">
       <div class="hero-header">
         <h1>Lift Reports</h1>
@@ -346,11 +333,15 @@ def render_lifts_index_page(sessions: list[dict[str, Any]], strength_log: dict[s
       {"".join(cards) or '<div class="section muted">No strength sessions logged yet.</div>'}
     </div>
 
-    <div class="footer">Generated {datetime.now().strftime("%Y-%m-%d %H:%M")}</div>
-  </div>
-</body>
-</html>
-"""
+    <div class="footer">Generated {datetime.now().strftime("%Y-%m-%d %H:%M")}</div>"""
+
+    return render_page(
+        title="Lift Reports",
+        body=body,
+        active="lifts",
+        root="../",
+        is_detail=False,
+    )
 
 
 def render_lift_page(sess: dict[str, Any], prev_wk: str | None, next_wk: str | None) -> str:
@@ -394,20 +385,7 @@ def render_lift_page(sess: dict[str, Any], prev_wk: str | None, next_wk: str | N
         else ""
     )
 
-    return f"""<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  {render_pwa_head(root="../")}
-  <title>{esc(sess.get('label') or f'Week of {wk}')} — Lift Report</title>
-  <script>(function(){{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}})();</script>
-  <link rel="stylesheet" href="../assets/style.css">
-  <script src="../assets/theme.js" defer></script>
-</head>
-<body>
-  <div class="container">
-    {render_topbar("lifts", root="../", is_detail=True)}
-
+    body = f"""
     <header class="hero">
       <div class="hero-header">
         <h1>{esc(sess.get('label') or f'Week of {wk}')}</h1>
@@ -471,8 +449,12 @@ def render_lift_page(sess: dict[str, Any], prev_wk: str | None, next_wk: str | N
       <div>{f'<a href="{esc(next_wk)}.html">Older Lift →</a>' if next_wk else ""}</div>
     </nav>
 
-    <div class="footer">Week of {esc(wk)}</div>
-  </div>
-</body>
-</html>
-"""
+    <div class="footer">Week of {esc(wk)}</div>"""
+
+    return render_page(
+        title=f"{sess.get('label') or f'Week of {wk}'} — Lift Report",
+        body=body,
+        active="lifts",
+        root="../",
+        is_detail=True,
+    )

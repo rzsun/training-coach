@@ -9,25 +9,11 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from .formatting import render_pwa_head, render_topbar
+from .formatting import render_page
 
 
 def render_lift_logger_page() -> str:
-    return f"""<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  {render_pwa_head(root="../")}
-  <title>Log Lifts — Hybrid Coach</title>
-  <script>(function(){{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}})();</script>
-  <link rel="stylesheet" href="../assets/style.css">
-  <script src="../assets/theme.js" defer></script>
-  <script src="../assets/lift_logger.js" defer></script>
-</head>
-<body class="lift-logger-body">
-  <div class="container">
-    {render_topbar("lifts", root="../", is_detail=True)}
-
+    body = f"""
     <header class="hero">
       <div class="hero-header">
         <h1>Log Lifts</h1>
@@ -89,10 +75,9 @@ def render_lift_logger_page() -> str:
       </section>
     </div>
 
-    <div class="footer">Generated {datetime.now().strftime("%Y-%m-%d %H:%M")}</div>
-  </div>
+    <div class="footer">Generated {datetime.now().strftime("%Y-%m-%d %H:%M")}</div>"""
 
-  <!-- Sticky Save Bar -->
+    after_container = """  <!-- Sticky Save Bar -->
   <div id="save-bar" class="save-bar hidden">
     <div class="save-bar-inner">
       <span id="save-bar-text" class="save-bar-text">Unsaved changes</span>
@@ -103,7 +88,15 @@ def render_lift_logger_page() -> str:
     </div>
   </div>
 
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-</body>
-</html>
-"""
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>"""
+
+    return render_page(
+        title="Log Lifts — Hybrid Coach",
+        body=body,
+        active="lifts",
+        root="../",
+        is_detail=True,
+        scripts=("assets/gh_client.js", "assets/lift_logger.js"),
+        body_class="lift-logger-body",
+        after_container=after_container,
+    )

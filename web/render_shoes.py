@@ -8,7 +8,7 @@ directly via the GitHub Contents API.
 
 from __future__ import annotations
 
-from .formatting import render_pwa_head, render_topbar
+from .formatting import render_page
 
 SHOE_BRANDS = [
     "Nike",
@@ -40,21 +40,7 @@ def render_shoes_page() -> str:
     brand_opts = "\n              ".join(
         f'<option value="{b}">{b}</option>' for b in SHOE_BRANDS
     )
-    return f"""<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  {render_pwa_head(root="")}
-  <title>Shoes — Hybrid Coach</title>
-  <script>(function(){{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}})();</script>
-  <link rel="stylesheet" href="assets/style.css">
-  <script src="assets/theme.js" defer></script>
-  <script src="assets/shoes.js" defer></script>
-</head>
-<body>
-  <div class="container">
-    {render_topbar("runs", root="", is_detail=True)}
-
+    body = f"""
     <header class="hero">
       <div class="hero-header">
         <div>
@@ -172,8 +158,13 @@ def render_shoes_page() -> str:
       </section>
     </div>
 
-    <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  </div>
-</body>
-</html>
-"""
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>"""
+
+    return render_page(
+        title="Shoes — Hybrid Coach",
+        body=body,
+        active="runs",
+        root="",
+        is_detail=True,
+        scripts=("assets/gh_client.js", "assets/shoes.js"),
+    )
