@@ -7,7 +7,6 @@ from typing import Any
 
 from .formatting import (
     M_TO_FT,
-    decoupling_badge,
     esc,
     fmt_date,
     fmt_duration,
@@ -166,11 +165,11 @@ def _render_hr_analysis_section(
     """
 
 
-def _weather_icon_svg(run: dict[str, Any]) -> str:
-    """Return a small inline SVG icon representing the run's weather conditions."""
+def _weather_info(run: dict[str, Any], size: int = 34) -> tuple[str, str]:
+    """Return (condition_label, inline_svg) for the run's weather conditions."""
     temp = run.get("weather_temp_f")
     if temp is None:
-        return ""
+        return ("", "")
     precip = float(run.get("weather_precip_mm") or 0.0)
     wind = float(run.get("weather_wind_mph") or 0.0)
     hum = float(run.get("weather_humidity_pct") or 0.0)
@@ -184,14 +183,13 @@ def _weather_icon_svg(run: dict[str, Any]) -> str:
     is_night = hour is not None and (hour < 6 or hour >= 20)
 
     svg_open = (
-        '<svg class="weather-icon" width="14" height="14" viewBox="0 0 24 24" '
-        'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
-        'stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px;" aria-hidden="true">'
+        f'<svg class="weather-icon-lg" width="{size}" height="{size}" viewBox="0 0 24 24" '
+        'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" '
+        'stroke-linejoin="round" aria-hidden="true">'
     )
     if precip > 0.1 and float(temp) <= 34.0:
-        # Snow
+        label = "Snow"
         body = (
-            '<title>Snow</title>'
             '<path stroke="#93c5fd" d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/>'
             '<line stroke="#93c5fd" x1="8" y1="16" x2="8.01" y2="16"/>'
             '<line stroke="#93c5fd" x1="8" y1="20" x2="8.01" y2="20"/>'
@@ -201,40 +199,30 @@ def _weather_icon_svg(run: dict[str, Any]) -> str:
             '<line stroke="#93c5fd" x1="16" y1="20" x2="16.01" y2="20"/>'
         )
     elif precip > 0.1:
-        # Rain
+        label = "Rain"
         body = (
-            '<title>Rain</title>'
             '<path stroke="#60a5fa" d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/>'
             '<line stroke="#60a5fa" x1="8" y1="19" x2="8" y2="21"/>'
             '<line stroke="#60a5fa" x1="12" y1="17" x2="12" y2="19"/>'
             '<line stroke="#60a5fa" x1="16" y1="19" x2="16" y2="21"/>'
         )
     elif wind >= 15.0:
-        # Windy
+        label = "Windy"
         body = (
-            '<title>Windy</title>'
             '<path stroke="#94a3b8" d="M9.59 4.59A2 2 0 1 1 11 8H2"/>'
             '<path stroke="#94a3b8" d="M12.59 19.41A2 2 0 1 0 14 16H2"/>'
             '<path stroke="#94a3b8" d="M17.73 7.73A2.5 2.5 0 1 1 19.5 12H2"/>'
         )
     elif is_night:
-        # Night
-        body = (
-            '<title>Night</title>'
-            '<path stroke="#a5b4fc" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'
-        )
+        label = "Clear Night"
+        body = '<path stroke="#a5b4fc" d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'
     elif hum >= 80.0:
-        # Cloudy / humid
-        body = (
-            '<title>Overcast</title>'
-            '<path stroke="#9aa4b5" d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>'
-        )
+        label = "Overcast"
+        body = '<path stroke="#9aa4b5" d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>'
     else:
-        # Sun (warm orange if hot, amber otherwise)
         color = "#fb923c" if float(temp) >= 80.0 else "#fbbf24"
-        label = "Hot &amp; Clear" if float(temp) >= 80.0 else "Clear"
+        label = "Hot & Clear" if float(temp) >= 80.0 else "Clear"
         body = (
-            f'<title>{label}</title>'
             f'<circle stroke="{color}" cx="12" cy="12" r="5"/>'
             f'<line stroke="{color}" x1="12" y1="1" x2="12" y2="3"/>'
             f'<line stroke="{color}" x1="12" y1="21" x2="12" y2="23"/>'
@@ -245,7 +233,86 @@ def _weather_icon_svg(run: dict[str, Any]) -> str:
             f'<line stroke="{color}" x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>'
             f'<line stroke="{color}" x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
         )
-    return f"{svg_open}{body}</svg>"
+    return (label, f"{svg_open}{body}</svg>")
+
+
+def _render_weather_strip(run: dict[str, Any]) -> str:
+    temp = run.get("weather_temp_f")
+    if temp is None:
+        return ""
+    cond_label, icon_svg = _weather_info(run, size=32)
+    feels = run.get("weather_apparent_temp_f")
+    hum = run.get("weather_humidity_pct")
+    wind = run.get("weather_wind_mph")
+    dew = run.get("weather_dew_point_f")
+
+    temp_str = f"{float(temp):.0f} °F"
+    feels_str = f"{float(feels):.0f} °F" if feels is not None else "—"
+    hum_str = f"{float(hum):.0f}%" if hum is not None else "—"
+    wind_str = f"{float(wind):.1f} mph" if wind is not None else "—"
+    dew_str = f"{float(dew):.0f} °F" if dew is not None else "—"
+
+    return f"""
+    <section class="section weather-section">
+      <div class="weather-strip">
+        <div class="weather-icon-wrap">{icon_svg}</div>
+        <div class="weather-cols">
+          <div class="weather-col">
+            <div class="weather-row weather-cond"><span>{esc(cond_label)}</span><span></span></div>
+            <div class="weather-row"><span class="weather-k">Temperature</span><span class="weather-v">{temp_str}</span></div>
+            <div class="weather-row"><span class="weather-k">Humidity</span><span class="weather-v">{hum_str}</span></div>
+          </div>
+          <div class="weather-col">
+            <div class="weather-row"><span class="weather-k">Feels like</span><span class="weather-v">{feels_str}</span></div>
+            <div class="weather-row"><span class="weather-k">Wind Speed</span><span class="weather-v">{wind_str}</span></div>
+            <div class="weather-row"><span class="weather-k">Dew Point</span><span class="weather-v">{dew_str}</span></div>
+          </div>
+        </div>
+      </div>
+    </section>"""
+
+
+def _render_compact_splits_panel(run: dict[str, Any], hr_zones: dict[str, Any]) -> str:
+    """Render a compact Splits sidebar table (Mile, Pace, HR, Elev) for side-by-side map layout."""
+    splits = run.get("mile_splits")
+    if not (isinstance(splits, list) and splits):
+        return ""
+    rows = []
+    for s in splits:
+        dist_mi = float(s.get("distance_mi") or 0.0)
+        mile_num = s.get("mile")
+        label = str(mile_num) if dist_mi >= 0.95 else f"{dist_mi:.2f}"
+        p = s.get("pace_min_per_mi")
+        pace_str = fmt_pace(p).replace("/mi", "") if p is not None else "—"
+        hr_val = s.get("avg_hr")
+        hr_str = fmt_num(hr_val, 0)
+        hr_col = _hr_color(float(hr_val) if hr_val is not None else None, hr_zones)
+        hr_style = f"color:{hr_col};font-weight:600;" if hr_col else ""
+        elev_m = s.get("elev_diff_m")
+        if elev_m is not None:
+            elev_ft = int(round(float(elev_m) * M_TO_FT))
+            elev_str = f"{elev_ft:+d}" if elev_ft != 0 else "0"
+        else:
+            elev_str = "—"
+        rows.append(
+            f'<tr>'
+            f'<td><strong>{esc(label)}</strong></td>'
+            f'<td>{pace_str}</td>'
+            f'<td style="{hr_style}">{hr_str}</td>'
+            f'<td>{elev_str}</td>'
+            f'</tr>'
+        )
+    return (
+        '<div class="map-splits-panel">'
+        '<div class="map-splits-title">Splits</div>'
+        '<div class="map-splits-scroll">'
+        '<table class="map-splits-table">'
+        '<thead><tr><th>Mi</th><th>Pace</th><th>HR</th><th>Elev</th></tr></thead>'
+        f'<tbody>{"".join(rows)}</tbody>'
+        '</table>'
+        '</div>'
+        '</div>'
+    )
 
 
 def _render_mile_splits_section(run: dict[str, Any], hr_zones: dict[str, Any]) -> str:
@@ -302,32 +369,36 @@ def _render_mile_splits_section(run: dict[str, Any], hr_zones: dict[str, Any]) -
     """
 
 
-def _render_half_splits_section(run: dict[str, Any]) -> str:
-    hs = run.get("half_splits")
-    if not (isinstance(hs, dict) and hs.get("first_half") and hs.get("second_half")):
-        return ""
-    h1, h2 = hs["first_half"], hs["second_half"]
-    s1 = h1.get("avg_speed_mps") or h1.get("avg_speed")
-    s2 = h2.get("avg_speed_mps") or h2.get("avg_speed")
-    p1 = fmt_pace(1609.344 / (s1 * 60)) if s1 else "—"
-    p2 = fmt_pace(1609.344 / (s2 * 60)) if s2 else "—"
-    hr1 = fmt_num(h1.get("avg_hr"), 0, " bpm")
-    hr2 = fmt_num(h2.get("avg_hr"), 0, " bpm")
-    return f"""
-    <section class="section">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
-        <h2 style="margin:0;">Half-Split Aerobic Drift</h2>
-        {decoupling_badge(run.get("aerobic_decoupling_pct"), run.get("aerobic_decoupling_status"))}
-      </div>
-      <table class="table">
-        <thead><tr><th>Segment</th><th>Avg Pace</th><th>Avg HR</th></tr></thead>
-        <tbody>
-          <tr><td>1st Half</td><td>{p1}</td><td>{hr1}</td></tr>
-          <tr><td>2nd Half</td><td>{p2}</td><td>{hr2}</td></tr>
-        </tbody>
-      </table>
-    </section>
-    """
+def _grade_label(grade_pct: float | None) -> str:
+    """Return a runner-friendly terrain label with grade percentage."""
+    if grade_pct is None:
+        return "—"
+    g = float(grade_pct)
+    if g < 0.5:
+        lbl = "Flat"
+    elif g < 1.5:
+        lbl = "Rolling"
+    elif g < 3.0:
+        lbl = "Hilly"
+    else:
+        lbl = "Steep"
+    return f"{lbl} · {g:.1f}% grade"
+
+
+def _re_info(re_val: float | None) -> tuple[str, str]:
+    """Return (label, css_color) for a Relative Effort score."""
+    if re_val is None:
+        return ("", "")
+    v = float(re_val)
+    if v < 30.0:
+        return ("Light", "var(--blue)")
+    if v < 75.0:
+        return ("Moderate", "var(--green)")
+    if v < 125.0:
+        return ("Hard", "var(--amber)")
+    if v < 200.0:
+        return ("Very Hard", "var(--accent)")
+    return ("Massive", "var(--red)")
 
 
 def _hr_color(hr: float | None, hr_zones: dict[str, Any]) -> str:
@@ -369,7 +440,6 @@ def render_run_page(
     pace = fmt_pace(run.get("pace_min_per_mi"))
     gap = fmt_pace(run.get("gap_min_per_mi"))
     avg_hr = fmt_num(run.get("average_heartrate"), 0, " bpm")
-    max_hr = fmt_num(run.get("max_heartrate"), 0, " bpm")
     ae_raw = fmt_num(run.get("aerobic_efficiency"), 2)
     ae_norm = fmt_num(run.get("aerobic_efficiency_normalized"), 2)
     hr_norm = fmt_num(run.get("normalized_average_heartrate"), 0, " bpm")
@@ -388,52 +458,99 @@ def render_run_page(
         stride_m = (float(run["average_speed"]) * 60.0) / cad_spm
     stride_str = fmt_num(stride_m, 2, " m stride") if stride_m else "—"
 
-    nav_parts = []
-    if prev_id:
-        nav_parts.append(f'<a href="{esc(prev_id)}.html">← Newer</a>')
-    if next_id:
-        nav_parts.append(f'<a href="{esc(next_id)}.html">Older →</a>')
-    nav_html = " ".join(nav_parts)
-
-    weather_temp = run.get("weather_temp_f")
-    weather_sub = ""
-    weather_icon = ""
-    if weather_temp is not None:
-        parts = [f"{weather_temp:.0f}°F"]
-        if run.get("weather_humidity_pct") is not None:
-            parts.append(f"{run['weather_humidity_pct']:.0f}% humidity")
-        if run.get("weather_wind_mph") is not None:
-            parts.append(f"{run['weather_wind_mph']:.0f} mph wind")
-        weather_sub = " · ".join(parts)
-        weather_icon = _weather_icon_svg(run)
-
+    weather_html = _render_weather_strip(run)
     route_html = _render_route_section(run, pace, ae_raw)
     zones_html = _render_hr_analysis_section(run, hr_zones, moving_sec)
     mile_splits_html = _render_mile_splits_section(run, hr_zones)
-    splits_html = _render_half_splits_section(run)
+
+    hs = run.get("half_splits")
+    half_split_sub = ""
+    if isinstance(hs, dict) and hs.get("first_half") and hs.get("second_half"):
+        h1, h2 = hs["first_half"], hs["second_half"]
+        s1 = h1.get("avg_speed_mps") or h1.get("avg_speed")
+        s2 = h2.get("avg_speed_mps") or h2.get("avg_speed")
+        p1 = fmt_pace(1609.344 / (s1 * 60)).replace("/mi", "") if s1 else "—"
+        p2 = fmt_pace(1609.344 / (s2 * 60)).replace("/mi", "") if s2 else "—"
+        hr1 = fmt_num(h1.get("avg_hr"), 0)
+        hr2 = fmt_num(h2.get("avg_hr"), 0)
+        half_split_sub = (
+            f'<div class="stat-sub" title="1st half: {p1}/mi @ {hr1} bpm → 2nd half: {p2}/mi @ {hr2} bpm">'
+            f'{p1}/{hr1} → {p2}/{hr2}'
+            f'</div>'
+        )
 
     route_points = run.get("route_points") or []
-    map_head = ""
+    extra_head_parts: list[str] = []
     map_html = ""
     if len(route_points) >= 2:
-        map_head = (
+        extra_head_parts.append(
             '\n  <link rel="stylesheet" href="../assets/vendor/leaflet.css">'
             '\n  <script src="../assets/vendor/leaflet.js" defer></script>'
             '\n  <script src="../assets/map.js" defer></script>'
         )
         pts_json = json.dumps(route_points, separators=(",", ":"))
-        map_html = (
-            '\n    <section class="section map-section">'
-            '\n      <div id="run-map"></div>'
-            f'\n      <script id="run-map-data" type="application/json">{pts_json}</script>'
+        compact_splits_html = _render_compact_splits_panel(run, hr_zones)
+        if compact_splits_html:
+            mile_splits_html = ""  # Merged into map card
+            map_html = (
+                '\n    <section class="section map-section map-with-splits">'
+                f'\n      {compact_splits_html}'
+                '\n      <div class="map-canvas-wrap">'
+                '\n        <div id="run-map"></div>'
+                f'\n        <script id="run-map-data" type="application/json">{pts_json}</script>'
+                '\n      </div>'
+                '\n    </section>'
+            )
+        else:
+            map_html = (
+                '\n    <section class="section map-section">'
+                '\n      <div id="run-map"></div>'
+                f'\n      <script id="run-map-data" type="application/json">{pts_json}</script>'
+                '\n    </section>'
+            )
+
+    timeseries = run.get("timeseries") or []
+    chart_html = ""
+    if isinstance(timeseries, list) and len(timeseries) >= 2:
+        extra_head_parts.append('\n  <script src="../assets/run_chart.js" defer></script>')
+        chart_payload = json.dumps(
+            {"points": timeseries, "hr_zones": hr_zones},
+            separators=(",", ":"),
+        )
+        chart_html = (
+            '\n    <section class="section">'
+            '\n      <h2>Pace &amp; Heart Rate</h2>'
+            '\n      <div id="run-pace-hr-chart" class="run-ts-container"></div>'
+            f'\n      <script id="run-chart-data" type="application/json">{chart_payload}</script>'
             '\n    </section>'
         )
+    extra_head = "".join(extra_head_parts)
 
     hr_col = _hr_color(
         float(run["average_heartrate"]) if run.get("average_heartrate") is not None else None,
         hr_zones,
     )
-    hr_val_style = f"font-size:18px;color:{hr_col};" if hr_col else "font-size:18px;"
+    hr_val_style = f"color:{hr_col};" if hr_col else ""
+
+    dec_pct = run.get("aerobic_decoupling_pct")
+    dec_status = run.get("aerobic_decoupling_status")
+    if dec_pct is not None and dec_status and dec_status != "none":
+        dec_col = {
+            "coupled": "var(--green)",
+            "moderate_drift": "var(--amber)",
+            "high_drift": "var(--red)",
+        }.get(str(dec_status), "")
+        dec_lbl = str(dec_status).replace("_", " ").title()
+        dec_style = f"color:{dec_col};" if dec_col else ""
+        dec_val_html = f'<div class="stat-val-sm" style="{dec_style}" title="{esc(dec_lbl)}">{float(dec_pct):+.1f}%</div>'
+    else:
+        dec_val_html = '<div class="stat-val-sm">—</div>'
+
+    re_label, re_col = _re_info(
+        float(run["relative_effort"]) if run.get("relative_effort") is not None else None
+    )
+    re_val_style = f"color:{re_col};" if re_col else ""
+    re_sub = f"{re_label} · TRIMP {trimp}" if re_label else f"TRIMP {trimp}"
 
     shoe_name = run.get("shoe_name")
     shoe_mi = run.get("shoe_total_miles")
@@ -448,7 +565,7 @@ def render_run_page(
     <header class="hero">
       <div class="hero-header">
         <h1>{name}</h1>
-        <div class="hero-kicker">{esc(date_label)}{f" · {weather_icon}{esc(weather_sub)}" if weather_sub else ""}{shoe_sub}</div>
+        <div class="hero-kicker">{esc(date_label)}{shoe_sub}</div>
       </div>
       <div class="hero-stats">
         <div class="stat-box">
@@ -459,7 +576,7 @@ def render_run_page(
         <div class="stat-box">
           <div class="stat-label">Moving Time</div>
           <div class="stat-val">{fmt_duration(moving_sec)}</div>
-          <div class="stat-sub">{fmt_num(run.get("grade_pct"), 1, "% avg grade")}</div>
+          <div class="stat-sub">{f"Elapsed {fmt_duration(run.get('elapsed_time'))}" if run.get("elapsed_time") and moving_sec and (float(run["elapsed_time"]) - float(moving_sec)) >= 15 else ""}</div>
         </div>
         <div class="stat-box">
           <div class="stat-label">Avg Pace</div>
@@ -469,51 +586,48 @@ def render_run_page(
         <div class="stat-box">
           <div class="stat-label">Elevation Gain</div>
           <div class="stat-val">{fmt_num(elev_ft, 0, " ft")}</div>
-          <div class="stat-sub">{fmt_num(elev_m, 0, " m")}</div>
+          <div class="stat-sub">{_grade_label(run.get("grade_pct"))}</div>
+        </div>
+      </div>
+      <div class="run-hero-secondary">
+        <div class="run-stat-sm">
+          <div class="stat-label">Heart Rate</div>
+          <div class="stat-val-sm" style="{hr_val_style}">{avg_hr}</div>
+          <div class="stat-sub">Max {fmt_num(run.get("max_heartrate"), 0)}{f" · Norm {fmt_num(run.get('normalized_average_heartrate'), 0)}" if hr_norm != "—" else ""}</div>
+        </div>
+        <div class="run-stat-sm">
+          <div class="stat-label">Rel. Effort</div>
+          <div class="stat-val-sm" style="{re_val_style}"{f' title="{esc(re_label)}"' if re_label else ""}>{re_val}</div>
+          <div class="stat-sub">{re_sub}</div>
+        </div>
+        <div class="run-stat-sm">
+          <div class="stat-label">Decoupling</div>
+          {dec_val_html}
+          {half_split_sub}
+        </div>
+        <div class="run-stat-sm">
+          <div class="stat-label">Aerobic Eff.</div>
+          <div class="stat-val-sm">{ae_raw}</div>
+          <div class="stat-sub">{f"Norm {ae_norm}" if ae_norm != "—" else "m/min / bpm"}</div>
+        </div>
+        <div class="run-stat-sm">
+          <div class="stat-label">Power</div>
+          <div class="stat-val-sm">{watts}</div>
+          <div class="stat-sub">{wpb}</div>
+        </div>
+        <div class="run-stat-sm">
+          <div class="stat-label">Cadence</div>
+          <div class="stat-val-sm">{cad_str}</div>
+          <div class="stat-sub">{stride_str}</div>
         </div>
       </div>
     </header>
     {map_html}
-
-    <section class="section">
-      <h2>Performance &amp; Load</h2>
-      <div class="metrics-grid">
-        <div class="metric-card">
-          <div class="stat-label">Heart Rate</div>
-          <div class="stat-val" style="{hr_val_style}">{avg_hr}</div>
-          <div class="stat-sub">Max {max_hr}{f" · Norm {hr_norm}" if hr_norm != "—" else ""}</div>
-        </div>
-        <div class="metric-card">
-          <div class="stat-label">Aerobic Efficiency</div>
-          <div class="stat-val" style="font-size:18px;">{ae_raw}</div>
-          <div class="stat-sub">{f"Weather-norm {ae_norm}" if ae_norm != "—" else "m/min per bpm"}</div>
-        </div>
-        <div class="metric-card">
-          <div class="stat-label">Relative Effort</div>
-          <div class="stat-val" style="font-size:18px;">{re_val}</div>
-          <div class="stat-sub">TRIMP {trimp}</div>
-        </div>
-        <div class="metric-card">
-          <div class="stat-label">Running Power</div>
-          <div class="stat-val" style="font-size:18px;">{watts}</div>
-          <div class="stat-sub">{wpb}</div>
-        </div>
-        <div class="metric-card">
-          <div class="stat-label">Decoupling (Pa:HR)</div>
-          <div style="margin-top:4px;">{decoupling_badge(run.get("aerobic_decoupling_pct"), run.get("aerobic_decoupling_status"))}</div>
-        </div>
-        <div class="metric-card">
-          <div class="stat-label">Cadence &amp; Stride</div>
-          <div class="stat-val" style="font-size:18px;">{cad_str}</div>
-          <div class="stat-sub">{stride_str}</div>
-        </div>
-      </div>
-    </section>
-
+    {weather_html}
+    {chart_html}
     {mile_splits_html}
     {zones_html}
     {route_html}
-    {splits_html}
 
     <nav class="pager">
       <div>{f'<a href="{esc(prev_id)}.html">← Newer Run</a>' if prev_id else ""}</div>
@@ -529,5 +643,5 @@ def render_run_page(
         active="runs",
         root="../",
         is_detail=True,
-        extra_head=map_head,
+        extra_head=extra_head,
     )

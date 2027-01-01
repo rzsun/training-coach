@@ -173,6 +173,102 @@ def _compute_mile_splits(
     return splits or None
 
 
+def _compute_timeseries(
+    records: list[tuple[int, float, float | None, int | None, float | None]],
+    max_points: int = 180,
+) -> list[list[float | int | None]] | None:
+    """Build a downsampled, lightly smoothed distance-indexed timeseries.
+
+    Returns a list of [dist_mi, pace_min_per_mi, hr_bpm, elev_ft] points.
+    """
+    if len(records) < 4:
+        return None
+    MILE_M = 1609.344
+    M_TO_FT = 3.280839895
+
+    max_dist_m = max(r[1] for r in records)
+    if max_dist_m < 100.0:
+        return None
+
+    num_bins = min(max_points, max(20, int(max_dist_m / 30.0)))
+    bin_size = max_dist_m / num_bins
+
+    bin_spd: list[list[float]] = [[] for _ in range(num_bins)]
+    bin_hr: list[list[int]] = [[] for _ in range(num_bins)]
+    bin_alt: list[list[float]] = [[] for _ in range(num_bins)]
+
+    for _ts, dist_m, spd, hr, alt in records:
+        idx = int(dist_m / bin_size)
+        if idx >= num_bins:
+            idx = num_bins - 1
+        elif idx < 0:
+            idx = 0
+        if spd is not None and 0.8 <= spd <= 8.5:
+            bin_spd[idx].append(spd)
+        if hr is not None and 30 <= hr <= 240:
+            bin_hr[idx].append(hr)
+        if alt is not None:
+            bin_alt[idx].append(alt)
+
+    raw_pace: list[float | None] = []
+    raw_hr: list[float | None] = []
+    raw_elev: list[float | None] = []
+    dists_mi: list[float] = []
+
+    for i in range(num_bins):
+        dist_mi = ((i + 0.5) * bin_size) / MILE_M
+        dists_mi.append(round(dist_mi, 3 if max_dist_m < MILE_M else 2))
+        if bin_spd[i]:
+            avg_spd = sum(bin_spd[i]) / len(bin_spd[i])
+            pace = 1609.344 / (avg_spd * 60.0)
+            raw_pace.append(min(20.0, max(3.5, pace)))
+        else:
+            raw_pace.append(None)
+        raw_hr.append((sum(bin_hr[i]) / len(bin_hr[i])) if bin_hr[i] else None)
+        raw_elev.append(((sum(bin_alt[i]) / len(bin_alt[i])) * M_TO_FT) if bin_alt[i] else None)
+
+    def smooth(vals: list[float | None]) -> list[float | None]:
+        out: list[float | None] = []
+        n = len(vals)
+        for i in range(n):
+            v = vals[i]
+            if v is None:
+                out.append(None)
+                continue
+            acc = v * 0.5
+            w = 0.5
+            if i > 0 and vals[i - 1] is not None:
+                acc += float(vals[i - 1]) * 0.25
+                w += 0.25
+            if i + 1 < n and vals[i + 1] is not None:
+                acc += float(vals[i + 1]) * 0.25
+                w += 0.25
+            out.append(acc / w)
+        return out
+
+    sm_pace = smooth(raw_pace)
+    sm_hr = smooth(raw_hr)
+    sm_elev = smooth(raw_elev)
+
+    points: list[list[float | int | None]] = []
+    valid_pace = 0
+    valid_hr = 0
+    for i in range(num_bins):
+        p = round(sm_pace[i], 2) if sm_pace[i] is not None else None
+        h = int(round(sm_hr[i])) if sm_hr[i] is not None else None
+        e = int(round(sm_elev[i])) if sm_elev[i] is not None else None
+        if p is not None:
+            valid_pace += 1
+        if h is not None:
+            valid_hr += 1
+        if p is not None or h is not None:
+            points.append([dists_mi[i], p, h, e])
+
+    if valid_pace < 2 and valid_hr < 2:
+        return None
+    return points
+
+
 def parse_fit_activity(raw: bytes, filename: str, local_tz: ZoneInfo) -> dict | None:
     """Parse a binary FIT file into a Strava-compatible activity dict."""
     if len(raw) < 14:
@@ -193,6 +289,7 @@ def parse_fit_activity(raw: bytes, filename: str, local_tz: ZoneInfo) -> dict | 
     cad_samples: list[float] = []
     split_samples: list[tuple[float, float, float]] = []
     mile_records: list[tuple[int, float, int | None, float | None]] = []
+    ts_records: list[tuple[int, float, float | None, int | None, float | None]] = []
     prev_ts: int | None = None
     prev_dist_m: float | None = None
 
@@ -294,6 +391,7 @@ def parse_fit_activity(raw: bytes, filename: str, local_tz: ZoneInfo) -> dict | 
                             alt_val = int(rec[2]) / 5.0 - 500.0
                         hr_v = int(rec[3]) if 3 in rec else None
                         mile_records.append((ts_val, dist_val, hr_v, alt_val))
+                        ts_records.append((ts_val, dist_val, spd_val, hr_v, alt_val))
                     if ts_val is not None:
                         prev_ts = ts_val
                     if dist_val is not None:
@@ -394,6 +492,7 @@ def parse_fit_activity(raw: bytes, filename: str, local_tz: ZoneInfo) -> dict | 
 
     half_splits = summarize_half_splits(split_samples) if split_samples else None
     mile_splits = _compute_mile_splits(mile_records) if mile_records else None
+    timeseries = _compute_timeseries(ts_records) if ts_records else None
 
     gps_track: list[list[float]] | None = None
     if len(gps_points) >= 2:
@@ -435,6 +534,7 @@ def parse_fit_activity(raw: bytes, filename: str, local_tz: ZoneInfo) -> dict | 
         "hr_zone_seconds": hr_zone_seconds,
         "half_splits": half_splits,
         "mile_splits": mile_splits,
+        "timeseries": timeseries,
         "gps_track": gps_track,
         "source": "healthfit_fit",
         "source_file": filename,
@@ -654,6 +754,8 @@ def main() -> None:
                     matched["half_splits"] = act.get("half_splits")
                     if act.get("mile_splits"):
                         matched["mile_splits"] = act.get("mile_splits")
+                    if act.get("timeseries"):
+                        matched["timeseries"] = act.get("timeseries")
                     if act.get("gps_track"):
                         matched["gps_track"] = act.get("gps_track")
                     if act.get("average_cadence") is not None:

@@ -86,6 +86,7 @@ def write_service_worker(out_dir: Path) -> None:
         "./assets/lift_logger.js",
         "./assets/shoes.js",
         "./assets/map.js",
+        "./assets/run_chart.js",
         "./assets/icon-192.png",
         "./assets/apple-touch-icon.png",
     ]
