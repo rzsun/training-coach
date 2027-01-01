@@ -8,9 +8,10 @@ All scripts use **Python 3 standard library only** (zero external dependencies).
 
 - **Run Sync & Analytics:** Pulls `.fit` files exported by HealthFit from Google Drive, computes Relative Effort, TRIMP, aerobic decoupling, pace/HR efficiency, and route matching.
 - **Weather Normalization & Forecast:** Fetches historical Open-Meteo weather for every run to compute heat/humidity-normalized HR, plus a 7-day run feasibility forecast.
-- **Strength & Health Tracking:** Syncs a Google Sheet strength tracker (with double-progression support) and HealthFit health metrics (resting HR, HRV, sleep, weight).
-- **Static HTML Run Reports:** Generates a self-contained static site (`index.html` + per-run pages with interactive Leaflet maps, HR zone bars, mile splits, and weekly mileage charts) ready for GitHub Pages.
-- **AI Coaching Skills & Daily Briefings:** Includes reusable agent skills (`coaching-checkin`, `strength-sheet`, `daily-briefing`) and a daily sync runbook (`automations/daily_sync.md`) that upserts daily training briefings onto Google Calendar.
+- **Strength & Health Tracking:** Bidirectionally syncs a Google Sheet strength tracker (with double-progression support, Tiered INOL difficulty metrics, and a mobile-first **Log Lifts** PWA) alongside HealthFit health metrics (resting HR, HRV, sleep, weight).
+- **Shoe Rotation Tracker:** Zero-server shoe rotation and mileage tracking via CLI (`scripts/shoes.py`, `scripts/compute_shoe_mileage.py`) and an interactive Shoes PWA page.
+- **Static Dashboard & iOS PWA:** Generates a self-contained static site ready for GitHub Pages and iPhone Home Screen installation — including an interactive training dashboard (color-coded calendar, daily briefings, weekly volume), per-run reports (Leaflet maps, Z1–Z5 HR zone bars, mile splits), per-lift reports (Tiered INOL), check-in reports, Shoes tracker, and mobile Log Lifts logger.
+- **AI Coaching Skills & Daily Briefings:** Includes reusable agent skills (`coaching-checkin`, `strength-sheet`, `daily-briefing`) and a daily sync runbook (`automations/daily_sync.md`) that archives briefings and upserts daily training briefings onto Google Calendar.
 
 ---
 
@@ -112,18 +113,23 @@ python3 scripts/augment_weather_hr.py
 # 3. Compute run metrics (Relative Effort, TRIMP, decoupling, routes) -> data/runs/run_metrics.{json,csv}
 python3 scripts/compute_run_metrics.py
 
-# 4. Sync strength tracker & health metrics from Google Sheets
+# 4. Track shoe rotation & compute per-shoe mileage -> data/shoes/summary.json
+python3 scripts/compute_shoe_mileage.py
+python3 scripts/shoes.py status
+
+# 5. Bidirectionally sync strength tracker & compute Tiered INOL metrics, plus sync health metrics
 python3 scripts/sync_strength.py
+python3 scripts/compute_strength_metrics.py
 python3 scripts/sync_health.py
 
-# 5. Fetch 7-day weather forecast & run feasibility -> data/weather/forecast.json
+# 6. Fetch 7-day weather forecast & run feasibility -> data/weather/forecast.json
 python3 scripts/fetch_weather_forecast.py
 
-# 6. Generate static HTML run reports (use --publish locally to commit & push reports.repo_dir)
+# 7. Generate static site & PWA (use --publish locally to commit & push reports.repo_dir)
 python3 web/generate.py
 python3 web/generate.py --publish
 
-# 7. (Optional — for remote agents where git push is blocked) Bundle generated data & reports -> Google Drive
+# 8. (Optional — for remote agents where git push is blocked) Bundle generated data & site -> Google Drive
 python3 scripts/push_sync_bundle.py
 ```
 
@@ -157,7 +163,7 @@ If you run `automations/daily_sync.md` in a remote agent environment (e.g. Antig
    Adjust the `cron` schedule in `sync-from-gdrive.yml` to run ~30 minutes after your daily automation, then commit and push it to `training-coach-data`. The workflow authenticates with `drive.readonly` scope, downloads `training-coach-sync.tar.gz`, validates tar member paths against an allowlist, extracts into the repo root, and commits/pushes changes using `GITHUB_TOKEN`.
 6. **Verify end-to-end:** Run `python3 scripts/push_sync_bundle.py` locally, then trigger **Sync from Google Drive** manually via **Actions → Run workflow** in `training-coach-data`.
 
-When `google.sync_drive_folder_id` is configured, `automations/daily_sync.md` automatically runs `python3 scripts/push_sync_bundle.py`, which bundles only machine-generated files (`data/runs/`, `data/strength/`, `data/health/`, `data/weather/`, `data/coaching/checkin_*.md`, plus `index.html`, `runs/`, `assets/`) so hand-edited files like `data/profile.md`, `data/config.json`, and active training plans are never overwritten.
+When `google.sync_drive_folder_id` is configured, `automations/daily_sync.md` automatically runs `python3 scripts/push_sync_bundle.py`, which bundles only machine-generated files (`data/runs/`, `data/strength/`, `data/health/`, `data/weather/`, `data/briefings/`, `data/coaching/checkin_*.md`, plus `index.html`, `runs/`, `lifts/`, `checkins/`, `assets/`) so hand-edited files like `data/profile.md`, `data/config.json`, and active training plans are never overwritten.
 
 ### Scheduled Automation Prompt
 
