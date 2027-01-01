@@ -565,8 +565,6 @@ def render_dashboard_page(
     }
     payload_json = json.dumps(dashboard_payload, separators=(",", ":")).replace("</", "<\\/")
 
-    shoe_rotation_html = _render_shoe_rotation_card(shoe_summary)
-
     return f"""<!doctype html>
 <html lang="en">
 <head>
@@ -654,7 +652,6 @@ def render_dashboard_page(
       </div>
     </section>
 
-    {shoe_rotation_html}
     {latest_checkin_html}
     {past_checkins_html}
 

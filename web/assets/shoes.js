@@ -210,11 +210,11 @@
           const barPct = Math.min(100, pct);
           const runsCount = countByShoe[sid] || 0;
           const barClass =
-            pct >= 100 ? 'shoe-bar-overdue' : pct >= 80 ? 'shoe-bar-approaching' : 'shoe-bar-ok';
+            pct >= 100 ? 'shoe-bar-overdue' : pct >= 75 ? 'shoe-bar-approaching' : 'shoe-bar-ok';
           const badges = [];
           if (s.is_default) badges.push('<span class="badge badge-green">Default</span>');
           if (pct >= 100) badges.push('<span class="badge badge-red">Overdue</span>');
-          else if (pct >= 80) badges.push('<span class="badge badge-amber">Approaching</span>');
+          else if (pct >= 75) badges.push('<span class="badge badge-amber">Approaching</span>');
 
           const name = s.name || `${s.brand || ''} ${s.model || ''}`.trim() || sid;
           return `

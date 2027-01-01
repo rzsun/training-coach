@@ -117,7 +117,7 @@ def compute_shoe_summary(
             retirement_status = "retired"
         elif pct_used is not None and pct_used >= 100.0:
             retirement_status = "overdue"
-        elif pct_used is not None and pct_used >= 80.0:
+        elif pct_used is not None and pct_used >= 75.0:
             retirement_status = "approaching"
         else:
             retirement_status = "ok"
