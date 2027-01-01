@@ -19,6 +19,20 @@ from config import RUNS_DIR, c_to_f, is_commute_run, load_config
 DATA_DIR = RUNS_DIR
 
 
+def _fetch_json_with_retry(url: str, retries: int = 3, backoff: float = 1.0, timeout: int = 15) -> dict:
+    last_err: Exception | None = None
+    for attempt in range(retries):
+        try:
+            with urllib.request.urlopen(url, timeout=timeout) as req:
+                return json.loads(req.read().decode())
+        except Exception as e:
+            last_err = e
+            if attempt < retries - 1:
+                time.sleep(backoff * (2 ** attempt))
+    assert last_err is not None
+    raise last_err
+
+
 def fetch_weather_clusters(runs: list[dict]) -> dict[tuple[float, float, str], dict[str, dict]]:
     groups: dict[tuple[float, float, str], list[dict]] = defaultdict(list)
     for r in runs:
@@ -29,7 +43,11 @@ def fetch_weather_clusters(runs: list[dict]) -> dict[tuple[float, float, str], d
             era = "2020_2021" if r["start_date"][:4] in ("2020", "2021") else r["start_date"][:4]
             groups[(lat_r, lng_r, era)].append(r)
 
-    print(f"Fetching weather for {len(groups)} location-era clusters...")
+    if not groups:
+        print("All runs with GPS already have cached weather; skipping Open-Meteo fetch.")
+        return {}
+
+    print(f"Fetching weather for {len(groups)} location-era cluster(s) with missing weather...")
     weather_cache: dict[tuple[float, float, str], dict[str, dict]] = {}
     today_utc = datetime.now(timezone.utc).replace(tzinfo=None)
 
@@ -39,33 +57,35 @@ def fetch_weather_clusters(runs: list[dict]) -> dict[tuple[float, float, str], d
         end_dt = min(datetime.strptime(dates[-1], "%Y-%m-%d") + timedelta(days=1), today_utc)
         end_d = end_dt.strftime("%Y-%m-%d")
 
-        url = (
-            f"https://archive-api.open-meteo.com/v1/archive?"
-            f"latitude={lat}&longitude={lng}&start_date={start_d}&end_date={end_d}"
-            f"&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,wind_speed_10m,precipitation"
-            f"&timezone=UTC"
-        )
-        try:
-            req = urllib.request.urlopen(url, timeout=10)
-            data = json.loads(req.read().decode())
-            hourly = data["hourly"]
-            lookup = {}
-            for i, t in enumerate(hourly["time"]):
-                lookup[t] = {
-                    "temp_c": hourly["temperature_2m"][i],
-                    "humidity_pct": hourly["relative_humidity_2m"][i],
-                    "dew_point_c": hourly["dew_point_2m"][i],
-                    "apparent_temp_c": hourly["apparent_temperature"][i],
-                    "wind_kmh": hourly["wind_speed_10m"][i],
-                    "precip_mm": hourly["precipitation"][i],
-                }
-            weather_cache[(lat, lng, era)] = lookup
-            print(f"  Fetched ({lat}, {lng}, {era}): {start_d} to {end_d} ({len(lookup)} hrs)")
-            time.sleep(0.2)
-        except Exception as e:
-            print(f"  Warning: could not fetch weather for ({lat}, {lng}, {era}): {e}")
+        # Only query archive API if any missing run is older than 5 days (forecast API covers last 7 days)
+        oldest_age_days = (today_utc - datetime.strptime(start_d, "%Y-%m-%d")).days
+        if oldest_age_days > 5:
+            url = (
+                f"https://archive-api.open-meteo.com/v1/archive?"
+                f"latitude={lat}&longitude={lng}&start_date={start_d}&end_date={end_d}"
+                f"&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,wind_speed_10m,precipitation"
+                f"&timezone=UTC"
+            )
+            try:
+                data = _fetch_json_with_retry(url)
+                hourly = data["hourly"]
+                lookup = {}
+                for i, t in enumerate(hourly["time"]):
+                    lookup[t] = {
+                        "temp_c": hourly["temperature_2m"][i],
+                        "humidity_pct": hourly["relative_humidity_2m"][i],
+                        "dew_point_c": hourly["dew_point_2m"][i],
+                        "apparent_temp_c": hourly["apparent_temperature"][i],
+                        "wind_kmh": hourly["wind_speed_10m"][i],
+                        "precip_mm": hourly["precipitation"][i],
+                    }
+                weather_cache[(lat, lng, era)] = lookup
+                print(f"  Fetched archive ({lat}, {lng}, {era}): {start_d} to {end_d} ({len(lookup)} hrs)")
+                time.sleep(0.2)
+            except Exception as e:
+                print(f"  Warning: could not fetch archive weather for ({lat}, {lng}, {era}): {e}")
 
-        # Fallback to forecast API past_days for recent runs where archive API lags (~2-5 days)
+        # Fallback/primary to forecast API past_days for recent runs where archive API lags (~2-5 days)
         if (today_utc - datetime.strptime(dates[-1], "%Y-%m-%d")).days <= 7:
             f_url = (
                 f"https://api.open-meteo.com/v1/forecast?"
@@ -74,8 +94,7 @@ def fetch_weather_clusters(runs: list[dict]) -> dict[tuple[float, float, str], d
                 f"&timezone=UTC"
             )
             try:
-                f_req = urllib.request.urlopen(f_url, timeout=10)
-                f_data = json.loads(f_req.read().decode())
+                f_data = _fetch_json_with_retry(f_url)
                 f_hourly = f_data["hourly"]
                 lookup = weather_cache.setdefault((lat, lng, era), {})
                 filled = 0
@@ -122,7 +141,15 @@ def main() -> None:
         except Exception as e:
             print(f"Warning loading existing weather cache: {e}")
 
-    weather_cache = fetch_weather_clusters(runs)
+    runs_missing_weather = [
+        r for r in runs
+        if not (
+            (existing_by_id.get(r["id"]) or existing_by_date.get(r["start_date_local"][:13]) or {})
+            .get("weather_temp_f")
+            is not None
+        )
+    ]
+    weather_cache = fetch_weather_clusters(runs_missing_weather)
 
     augmented = []
     for r in runs:
