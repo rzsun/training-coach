@@ -105,9 +105,11 @@ def _render_hr_analysis_section(
     if not (isinstance(zpct, dict) and any((v or 0) > 0 for v in zpct.values())):
         return ""
 
-    easy = run.get("easy_pct") or 0.0
-    mod = run.get("moderate_pct") or 0.0
-    hard = run.get("hard_pct") or 0.0
+    z1 = float(zpct.get("z1") or 0.0)
+    z2 = float(zpct.get("z2") or 0.0)
+    z3 = float(zpct.get("z3") or 0.0)
+    z4 = float(zpct.get("z4") or 0.0)
+    z5 = float(zpct.get("z5") or 0.0)
     z1_max = hr_zones.get("z1_max")
     z2_max = hr_zones.get("z2_max")
     z3_max = hr_zones.get("z3_max")
@@ -146,14 +148,18 @@ def _render_hr_analysis_section(
       </div>
       <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
         <div class="bar-track" style="height:10px;margin-bottom:6px;">
-          <div class="z2" style="width:{easy:.1f}%"></div>
-          <div class="z3" style="width:{mod:.1f}%"></div>
-          <div class="z5" style="width:{hard:.1f}%"></div>
+          <div class="z1" style="width:{z1:.1f}%"></div>
+          <div class="z2" style="width:{z2:.1f}%"></div>
+          <div class="z3" style="width:{z3:.1f}%"></div>
+          <div class="z4" style="width:{z4:.1f}%"></div>
+          <div class="z5" style="width:{z5:.1f}%"></div>
         </div>
         <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);">
-          <span><strong style="color:var(--green)">{easy:.0f}%</strong> Easy (Z1–Z2)</span>
-          <span><strong style="color:var(--amber)">{mod:.0f}%</strong> Moderate (Z3)</span>
-          <span><strong style="color:var(--red)">{hard:.0f}%</strong> Hard (Z4–Z5)</span>
+          <span><strong style="color:#60a5fa">{z1:.0f}%</strong> Z1 Recovery</span>
+          <span><strong style="color:#34d399">{z2:.0f}%</strong> Z2 Endurance</span>
+          <span><strong style="color:#fbbf24">{z3:.0f}%</strong> Z3 Tempo</span>
+          <span><strong style="color:#fb923c">{z4:.0f}%</strong> Z4 Threshold</span>
+          <span><strong style="color:#f87171">{z5:.0f}%</strong> Z5 Anaerobic</span>
         </div>
       </div>
     </section>
