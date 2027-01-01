@@ -165,18 +165,139 @@ def evaluate_action(sessions: list[dict], today_local: datetime) -> dict:
     return {"action": "SKIPPED_THIS_WEEK", "current_week_of": latest_week}
 
 
+def _escape_gsheets_cell(val: str) -> str:
+    """Escape cell text for `gsheets mutate write` (comma-separated, pipe-delimited rows)."""
+    return str(val or "").replace("\n", " ").replace("|", "/").replace(",", r"\,")
+
+
+def _push_pwa_sessions_to_sheet(
+    spreadsheet_id: str,
+    local_sessions: list[dict],
+    tabs: dict[str, list[list[str]]],
+    force_push: bool = False,
+    last_synced_utc: str = "",
+) -> int:
+    """Push any PWA-edited sessions from local strength_log.json back to Google Sheets."""
+    dirty = [
+        s for s in local_sessions
+        if s.get("updated_by") == "pwa"
+        and (force_push or not last_synced_utc or str(s.get("updated_at_utc") or "") > last_synced_utc)
+    ]
+    if not dirty:
+        return 0
+
+    pushed = 0
+    # Push from bottom-most header_row upward so row insertions/deletions don't shift earlier targets
+    for sess in sorted(dirty, key=lambda s: int(s.get("header_row") or 0), reverse=True):
+        tab = sess.get("tab") or next(iter(tabs.keys()), "Sheet1")
+        week_of = sess.get("week_of")
+        if not week_of or tab not in tabs:
+            continue
+
+        live_sessions = parse_strength_rows(tabs[tab], tab)
+        match = next((ls for ls in live_sessions if ls.get("week_of") == week_of), None)
+        if not match:
+            print(f"Warning: could not find Week of {week_of} in {tab}; skipping push.")
+            continue
+
+        header_row = int(match["header_row"])
+        old_sets = match.get("sets") or []
+        old_count = len(old_sets)
+        new_sets = sess.get("sets") or []
+        new_count = len(new_sets)
+        delta = new_count - old_count
+
+        if delta > 0:
+            ins_start = header_row + old_count + 1
+            ins_end = ins_start + delta - 1
+            subprocess.run(
+                ["gsheets", "mutate", "insert-rows", spreadsheet_id, "--range", f"{tab}!{ins_start}:{ins_end}"],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+        elif delta < 0:
+            del_start = header_row + new_count + 1
+            del_end = header_row + old_count
+            subprocess.run(
+                ["gsheets", "mutate", "delete-rows", spreadsheet_id, "--range", f"{tab}!{del_start}:{del_end}"],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+
+        rows_out: list[list[str]] = [
+            [
+                sess.get("label") or f"Week of {week_of}",
+                "",
+                "",
+                "SKIPPED" if sess.get("skipped") else "",
+                sess.get("coach") or "",
+                sess.get("notes") or "",
+            ]
+        ]
+        prev_ex = ""
+        for st in new_sets:
+            ex = str(st.get("exercise") or "").strip()
+            ex_cell = ex if ex != prev_ex else ""
+            prev_ex = ex
+            rows_out.append([
+                ex_cell,
+                str(st.get("weight") or ""),
+                str(st.get("target") or ""),
+                str(st.get("actual") or ""),
+                str(st.get("coach") or ""),
+                str(st.get("notes") or ""),
+            ])
+
+        end_row = header_row + len(rows_out) - 1
+        range_str = f"{tab}!A{header_row}:F{end_row}"
+        payload = "|".join(",".join(_escape_gsheets_cell(c) for c in r) for r in rows_out)
+        subprocess.run(
+            ["gsheets", "mutate", "write", spreadsheet_id, range_str, payload],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        pushed += 1
+        print(f"Pushed PWA edits for {sess.get('label') or week_of} -> {range_str}")
+
+    return pushed
+
+
 def main() -> None:
     cfg = load_config()
     default_sheet_id = cfg.get("google", {}).get("strength_sheet_id")
     tz = ZoneInfo(cfg.get("timezone", "America/New_York"))
 
-    parser = argparse.ArgumentParser(description="Sync active strength tracker from Google Sheets.")
+    parser = argparse.ArgumentParser(description="Bidirectionally sync strength tracker with Google Sheets.")
     parser.add_argument("--spreadsheet-id", default=default_sheet_id)
+    parser.add_argument("--push", action="store_true", help="Force push any PWA-edited sessions to Google Sheets")
+    parser.add_argument("--no-push", action="store_true", help="Skip pushing local PWA edits before pulling")
     args = parser.parse_args()
     if not args.spreadsheet_id:
         parser.error("Provide --spreadsheet-id or set google.strength_sheet_id in data/config.json")
 
+    out_path = STRENGTH_DIR / "strength_log.json"
+    prev_data: dict = {}
+    if out_path.exists():
+        try:
+            prev_data = json.loads(out_path.read_text())
+        except (json.JSONDecodeError, OSError):
+            prev_data = {}
+
     tabs = fetch_sheet_rows(args.spreadsheet_id)
+    if not args.no_push and prev_data.get("sessions"):
+        pushed = _push_pwa_sessions_to_sheet(
+            args.spreadsheet_id,
+            prev_data.get("sessions", []),
+            tabs,
+            force_push=args.push,
+            last_synced_utc=str(prev_data.get("synced_at_utc") or ""),
+        )
+        if pushed > 0:
+            tabs = fetch_sheet_rows(args.spreadsheet_id)
+
     all_sessions: list[dict] = []
     for tab_name, rows in tabs.items():
         all_sessions.extend(parse_strength_rows(rows, tab_name))
@@ -185,16 +306,10 @@ def main() -> None:
     today_local = datetime.now(tz)
     today_str = today_local.strftime("%Y-%m-%d")
 
-    out_path = STRENGTH_DIR / "strength_log.json"
     prev_completed_dates: dict[tuple[str, str], str] = {}
-    if out_path.exists():
-        try:
-            prev = json.loads(out_path.read_text())
-            for ps in prev.get("sessions", []):
-                if ps.get("completed_date"):
-                    prev_completed_dates[(ps.get("tab", ""), ps.get("week_of", ""))] = ps["completed_date"]
-        except (json.JSONDecodeError, OSError):
-            pass
+    for ps in prev_data.get("sessions", []):
+        if ps.get("completed_date"):
+            prev_completed_dates[(ps.get("tab", ""), ps.get("week_of", ""))] = ps["completed_date"]
 
     for s in all_sessions:
         key = (s["tab"], s["week_of"])

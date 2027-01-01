@@ -43,6 +43,7 @@ from web.render_dashboard import (
 )
 from web.render_index import render_index_page
 from web.render_lift import load_all_lift_sessions, render_lift_page, render_lifts_index_page
+from web.render_lift_logger import render_lift_logger_page
 from web.render_run import render_run_page
 from web.render_shoes import render_shoes_page
 
@@ -181,6 +182,7 @@ def main() -> None:
     )
     (runs_out / "index.html").write_text(render_index_page(runs, athlete_name), encoding="utf-8")
     (lifts_out / "index.html").write_text(render_lifts_index_page(lift_sessions, strength_log), encoding="utf-8")
+    (lifts_out / "log.html").write_text(render_lift_logger_page(), encoding="utf-8")
 
     for idx, sess in enumerate(lift_sessions):
         wk = str(sess.get("id") or sess.get("week_of") or "")

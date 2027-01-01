@@ -314,7 +314,10 @@ def render_lifts_index_page(sessions: list[dict[str, Any]], strength_log: dict[s
     {render_topbar("lifts", root="../", is_detail=False)}
 
     <header class="hero">
-      <h1>Lift Reports</h1>
+      <div class="hero-header">
+        <h1>Lift Reports</h1>
+        <a class="btn btn-primary btn-sm" href="log.html">🏋️ Log Lifts</a>
+      </div>
       <div class="hero-stats">
         <div class="stat-box">
           <div class="stat-label">Completed</div>
@@ -408,7 +411,8 @@ def render_lift_page(sess: dict[str, Any], prev_wk: str | None, next_wk: str | N
     <header class="hero">
       <div class="hero-header">
         <h1>{esc(sess.get('label') or f'Week of {wk}')}</h1>
-        <div style="display:flex;gap:6px;align-items:center;">
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          {f'<a class="btn btn-primary btn-sm" href="log.html?week={esc(wk)}">✏️ Log / Edit</a>' if sess.get("source") == "tracker" else ""}
           {_difficulty_badge(diff, t_inol)}
           {_status_badge(sess)}
         </div>
