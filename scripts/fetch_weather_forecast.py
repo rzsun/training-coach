@@ -13,7 +13,7 @@ import json
 import urllib.parse
 import urllib.request
 
-from config import RUNS_DIR, WEATHER_DIR, load_config
+from config import RUNS_DIR, WEATHER_DIR, c_to_f, load_config
 
 DEFAULT_THRESHOLDS = {
     "heavy_rain_mm_hr": 4.0,
@@ -27,10 +27,6 @@ DEFAULT_THRESHOLDS = {
 # WMO weather interpretation codes
 HEAVY_RAIN_OR_STORM_CODES = {65, 82, 95, 96, 99}
 ICY_OR_SNOW_CODES = {56, 57, 66, 67, 71, 73, 75, 77, 85, 86}
-
-
-def c_to_f(c: float | None) -> float | None:
-    return round(c * 9.0 / 5.0 + 32.0, 1) if c is not None else None
 
 
 def kmh_to_mph(kmh: float | None) -> float | None:

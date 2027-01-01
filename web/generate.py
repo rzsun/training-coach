@@ -32,8 +32,7 @@ if str(ROOT_DIR / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT_DIR / "scripts"))
 
 from config import DATA_DIR, ROOT_DIR, RUNS_DIR, load_config
-from web.data import load_merged_runs, load_shoe_summary
-from web.formatting import trim_gps_polyline  # noqa: F401 (re-exported)
+from web.data import load_merged_runs
 from web.render_dashboard import (
     load_briefings,
     load_checkins,
@@ -128,14 +127,12 @@ def main() -> None:
     if args.limit is not None:
         runs = runs[: args.limit]
 
-    athlete_name = cfg.get("athlete_name", "Athlete")
     hr_zones = cfg.get("hr_zones_bpm", {})
 
     briefings = load_briefings(DATA_DIR)
     checkins = load_checkins(DATA_DIR)
     lifts_by_date = load_strength_lifts(DATA_DIR, briefings)
     lift_sessions, strength_log = load_all_lift_sessions(DATA_DIR)
-    shoe_summary = load_shoe_summary()
 
     # Attach difficulty tone to calendar lifts & surface historical lifts
     diff_to_tone = {"light": "blue", "moderate": "green", "challenging": "amber", "hard": "accent", "very hard": "red"}
@@ -173,12 +170,10 @@ def main() -> None:
             briefings=briefings,
             checkins=checkins,
             lifts_by_date=lifts_by_date,
-            athlete_name=athlete_name,
-            shoe_summary=shoe_summary,
         ),
         encoding="utf-8",
     )
-    (runs_out / "index.html").write_text(render_index_page(runs, athlete_name), encoding="utf-8")
+    (runs_out / "index.html").write_text(render_index_page(runs), encoding="utf-8")
     (lifts_out / "index.html").write_text(render_lifts_index_page(lift_sessions, strength_log), encoding="utf-8")
     (lifts_out / "log.html").write_text(render_lift_logger_page(), encoding="utf-8")
 
@@ -197,14 +192,14 @@ def main() -> None:
         prev_stem = checkins[idx - 1]["stem"] if idx > 0 else None
         next_stem = checkins[idx + 1]["stem"] if idx + 1 < len(checkins) else None
         (checkins_out / f"{c['stem']}.html").write_text(
-            render_checkin_page(c, prev_stem, next_stem, athlete_name),
+            render_checkin_page(c, prev_stem, next_stem),
             encoding="utf-8",
         )
 
     for idx, run in enumerate(runs):
         prev_id = str(runs[idx - 1]["id"]) if idx > 0 else None
         next_id = str(runs[idx + 1]["id"]) if idx + 1 < len(runs) else None
-        page_html = render_run_page(run, prev_id, next_id, athlete_name, hr_zones)
+        page_html = render_run_page(run, prev_id, next_id, hr_zones)
         (runs_out / f"{run['id']}.html").write_text(page_html, encoding="utf-8")
 
     base_url = reports_cfg.get("base_url", "").rstrip("/")

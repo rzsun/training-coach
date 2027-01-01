@@ -11,18 +11,13 @@
   }
   if (!Array.isArray(points) || points.length < 2) return;
 
-  function isDark() {
-    const t = document.documentElement.getAttribute("data-theme");
-    return t ? t === "dark" : !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-  }
-
   function tileUrl(dark) {
     return dark
       ? "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
       : "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}";
   }
 
-  const dark = isDark();
+  const dark = typeof window.hcIsDark === "function" ? window.hcIsDark() : false;
   const map = L.map(el, {
     scrollWheelZoom: false,
     attributionControl: true,

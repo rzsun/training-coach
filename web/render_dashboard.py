@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 from typing import Any
 
-from .formatting import esc, fmt_num, fmt_short_date, render_page, safe_json_script
+from .formatting import esc, fmt_short_date, render_page, safe_json_script
 
 
 def _rewrite_run_links(text: str, prefix: str = "") -> str:
@@ -335,7 +335,7 @@ def load_strength_lifts(data_dir: Path, briefings: dict[str, dict[str, Any]]) ->
     return dict(lifts_by_date)
 
 
-def render_checkin_page(checkin: dict[str, Any], prev_stem: str | None, next_stem: str | None, athlete_name: str) -> str:
+def render_checkin_page(checkin: dict[str, Any], prev_stem: str | None, next_stem: str | None) -> str:
     """Render an individual check-in page under checkins/<stem>.html."""
     body_html = markdown_to_html(checkin["markdown"], checkin_link_prefix="")
 
@@ -365,67 +365,11 @@ def render_checkin_page(checkin: dict[str, Any], prev_stem: str | None, next_ste
     )
 
 
-def _render_shoe_rotation_card(shoe_summary: dict[str, Any] | None) -> str:
-    """Render a compact Shoe Rotation card for the dashboard."""
-    shoes = [
-        s for s in (shoe_summary or {}).get("shoes", [])
-        if s.get("status", "active") == "active"
-    ]
-    if not shoes:
-        return ""
-
-    items_html: list[str] = []
-    for s in shoes:
-        name = esc(s.get("name") or f"{s.get('brand', '')} {s.get('model', '')}".strip())
-        total_mi = float(s.get("total_miles") or 0.0)
-        max_mi = float(s.get("max_miles") or 400.0)
-        pct = float(s.get("pct_used") or 0.0)
-        bar_pct = min(100.0, pct)
-        status = str(s.get("retirement_status") or "ok")
-        bar_cls = f"shoe-bar-{status}" if status in ("ok", "approaching", "overdue") else "shoe-bar-ok"
-        badges: list[str] = []
-        if s.get("is_default"):
-            badges.append('<span class="badge badge-green">Default</span>')
-        if status == "overdue":
-            badges.append('<span class="badge badge-red">Overdue</span>')
-        elif status == "approaching":
-            badges.append('<span class="badge badge-amber">Approaching</span>')
-        items_html.append(f"""
-        <div class="shoe-card">
-          <div class="shoe-card-head">
-            <div>
-              <div class="shoe-name">{name}</div>
-              <div class="shoe-meta">{total_mi:.1f} / {max_mi:.0f} mi ({pct:.0f}%) · {int(s.get('run_count') or 0)} runs</div>
-            </div>
-            <div style="display:flex;gap:6px;">{"".join(badges)}</div>
-          </div>
-          <div class="shoe-bar-track">
-            <div class="shoe-bar-fill {bar_cls}" style="width:{bar_pct:.1f}%;"></div>
-          </div>
-        </div>
-        """)
-
-    return f"""
-    <section class="section" id="shoe-rotation">
-      <div class="section-head">
-        <div>
-          <h2 style="margin:0;">Shoe Rotation</h2>
-          <div class="stat-sub">{len(shoes)} active shoe{"s" if len(shoes) != 1 else ""}</div>
-        </div>
-        <a class="pill-link" href="shoes.html">Manage Shoes →</a>
-      </div>
-      <div class="shoe-list">{"".join(items_html)}</div>
-    </section>
-    """
-
-
 def render_dashboard_page(
     runs: list[dict[str, Any]],
     briefings: dict[str, dict[str, Any]],
     checkins: list[dict[str, Any]],
     lifts_by_date: dict[str, list[dict[str, str]]],
-    athlete_name: str,
-    shoe_summary: dict[str, Any] | None = None,
 ) -> str:
     """Render the main Hybrid Coach dashboard (index.html)."""
     today = date.today()

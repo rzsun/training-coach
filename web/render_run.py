@@ -354,7 +354,6 @@ def render_run_page(
     run: dict[str, Any],
     prev_id: str | None,
     next_id: str | None,
-    athlete_name: str,
     hr_zones: dict[str, Any],
 ) -> str:
     rid = str(run["id"])

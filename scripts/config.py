@@ -14,7 +14,6 @@ DATA_DIR = Path(os.environ.get("HYBRID_COACH_DATA_DIR", str(ROOT_DIR / "data")))
 RUNS_DIR = DATA_DIR / "runs"
 STRENGTH_DIR = DATA_DIR / "strength"
 HEALTH_DIR = DATA_DIR / "health"
-COACHING_DIR = DATA_DIR / "coaching"
 WEATHER_DIR = DATA_DIR / "weather"
 SHOES_DIR = DATA_DIR / "shoes"
 CONFIG_PATH = DATA_DIR / "config.json"
@@ -25,6 +24,11 @@ def load_config() -> dict:
     if not CONFIG_PATH.exists():
         return {}
     return json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+
+
+def c_to_f(c: float | None) -> float | None:
+    """Convert Celsius to Fahrenheit rounded to 1 decimal place."""
+    return round(c * 9.0 / 5.0 + 32.0, 1) if c is not None else None
 
 
 def is_commute_run(start_latlng: list[float] | None, local_hour: float, cfg: dict | None = None) -> bool:

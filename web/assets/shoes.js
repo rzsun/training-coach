@@ -239,10 +239,7 @@
   }
 
   function showSetup(allowCancel) {
-    const cfg = getConfig();
-    $('gh-repo').value = cfg.repo;
-    $('gh-branch').value = cfg.branch || 'main';
-    $('gh-token').value = cfg.token;
+    const cfg = window.HC.populateSetupForm('gh-repo', 'gh-branch', 'gh-token');
     $('setup-section').classList.remove('hidden');
     $('cancel-setup-btn').classList.toggle('hidden', !allowCancel);
     $('disconnect-btn').classList.toggle('hidden', !cfg.token);

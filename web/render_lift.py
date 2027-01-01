@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 from typing import Any
 
+from compute_strength_metrics import parse_num
 from .formatting import esc, fmt_short_date, render_page
 
 # Exercise tier classifier (matches scripts/compute_strength_metrics.py)
@@ -211,13 +212,6 @@ def load_all_lift_sessions(data_dir: Path) -> tuple[list[dict[str, Any]], dict[s
     return sessions, slog
 
 
-def _parse_num(val: Any) -> float | None:
-    if val is None:
-        return None
-    m = re.search(r"(\d+(?:\.\d+)?)", str(val))
-    return float(m.group(1)) if m else None
-
-
 def _session_stats(sess: dict[str, Any]) -> dict[str, Any]:
     sets = sess.get("sets") or []
     working = [s for s in sets if not s.get("is_warmup")]
@@ -230,8 +224,8 @@ def _session_stats(sess: dict[str, Any]) -> dict[str, Any]:
         ex = str(s.get("exercise") or "").strip()
         if ex and ex not in exercises:
             exercises.append(ex)
-        w = _parse_num(s.get("weight"))
-        reps = _parse_num(s.get("actual"))
+        w = parse_num(s.get("weight"))
+        reps = parse_num(s.get("actual"))
         if w is not None and reps is not None:
             volume_lb += w * reps
         if ex and ex not in top_by_ex and s.get("weight"):

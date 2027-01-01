@@ -14,7 +14,6 @@ Usage:
 import argparse
 import csv
 import json
-from pathlib import Path
 
 from config import HEALTH_DIR, RUNS_DIR, load_config
 from run_metrics import MetricContext, compute_all_metrics

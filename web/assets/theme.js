@@ -5,8 +5,9 @@
 
   function isDark() {
     var t = root.getAttribute("data-theme");
-    return t ? t === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+    return t ? t === "dark" : !!(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
   }
+  window.hcIsDark = isDark;
 
   function render() {
     btn.textContent = isDark() ? "light" : "dark";

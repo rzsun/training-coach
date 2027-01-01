@@ -14,13 +14,9 @@ import math
 import time
 import urllib.request
 
-from config import RUNS_DIR, is_commute_run, load_config
+from config import RUNS_DIR, c_to_f, is_commute_run, load_config
 
 DATA_DIR = RUNS_DIR
-
-
-def c_to_f(c: float | None) -> float | None:
-    return round(c * 9.0 / 5.0 + 32.0, 1) if c is not None else None
 
 
 def fetch_weather_clusters(runs: list[dict]) -> dict[tuple[float, float, str], dict[str, dict]]:

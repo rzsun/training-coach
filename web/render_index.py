@@ -118,7 +118,7 @@ def _hr_zone_accent(r: dict[str, Any]) -> str:
     return "var(--green)"
 
 
-def render_index_page(runs: list[dict[str, Any]], athlete_name: str) -> str:
+def render_index_page(runs: list[dict[str, Any]]) -> str:
     now_date = datetime.now().date()
     d7 = now_date - timedelta(days=7)
     d30 = now_date - timedelta(days=30)

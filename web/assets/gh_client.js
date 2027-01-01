@@ -153,6 +153,14 @@
     return out.content && out.content.sha ? out.content.sha : null;
   }
 
+  function populateSetupForm(repoId, branchId, tokenId) {
+    const cfg = getConfig();
+    $(repoId).value = cfg.repo || '';
+    $(branchId).value = cfg.branch || 'main';
+    $(tokenId).value = cfg.token || '';
+    return cfg;
+  }
+
   window.HC = {
     STORAGE_KEYS,
     $,
@@ -162,6 +170,7 @@
     getConfig,
     saveConfig,
     clearConfig,
+    populateSetupForm,
     encodeBase64Utf8,
     decodeBase64Utf8,
     ghFetchJson,

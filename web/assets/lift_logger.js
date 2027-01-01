@@ -383,10 +383,7 @@
   }
 
   function showSetup() {
-    const cfg = getConfig();
-    $('cfg-repo').value = cfg.repo || '';
-    $('cfg-branch').value = cfg.branch || 'main';
-    $('cfg-token').value = cfg.token || '';
+    window.HC.populateSetupForm('cfg-repo', 'cfg-branch', 'cfg-token');
     $('setup-card').classList.remove('hidden');
     $('app-content').classList.add('hidden');
     setStatus('Setup needed');

@@ -72,7 +72,7 @@ def exercise_tier(name: str) -> tuple[int, float]:
     return (3, 0.5)
 
 
-def _parse_num(val: Any) -> float | None:
+def parse_num(val: Any) -> float | None:
     if val is None:
         return None
     s = str(val).strip()
@@ -203,8 +203,8 @@ def compute_all_metrics(sessions: list[dict[str, Any]]) -> list[dict[str, Any]]:
             ex = str(s.get("exercise") or "").strip()
             if not ex:
                 continue
-            w = _parse_num(s.get("weight"))
-            reps = _parse_num(s.get("actual"))
+            w = parse_num(s.get("weight"))
+            reps = parse_num(s.get("actual"))
             if w is not None and w > 0 and reps is not None and reps > 0:
                 canon = canonical_exercise(ex)
                 est = epley_e1rm(w, reps)
@@ -235,11 +235,11 @@ def compute_all_metrics(sessions: list[dict[str, Any]]) -> list[dict[str, Any]]:
             ex = str(s.get("exercise") or "").strip()
             if not ex:
                 continue
-            reps = _parse_num(s.get("actual"))
+            reps = parse_num(s.get("actual"))
             if reps is None or reps <= 0:
                 continue
             logged_working_sets += 1
-            w = _parse_num(s.get("weight"))
+            w = parse_num(s.get("weight"))
             tier_num, mult = exercise_tier(ex)
             canon = canonical_exercise(ex)
 
