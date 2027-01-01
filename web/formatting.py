@@ -203,6 +203,7 @@ def render_page(
   <script>(function(){{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}})();</script>
   <link rel="stylesheet" href="{root}assets/style.css">
   <script src="{root}assets/theme.js" defer></script>{script_tags}{extra_head}
+  <script>if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("{root}sw.js"));</script>
 </head>
 <body{body_attr}>
   <div class="container">
