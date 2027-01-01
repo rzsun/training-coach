@@ -27,7 +27,7 @@
   var notesListEl = document.getElementById("notes-list");
   var recapListEl = document.getElementById("recap-list");
 
-  var initParts = (selectedDate || todayIso).split("-").map(Number);
+  var initParts = (todayIso || selectedDate).split("-").map(Number);
   var viewYear = initParts[0] || new Date().getFullYear();
   var viewMonth = (initParts[1] || 1) - 1; // 0-indexed
 
@@ -86,16 +86,18 @@
     var html = [];
     for (var i = 0; i < totalCells; i++) {
       var dayNum = i - startOffset + 1;
-      if (dayNum < 1 || dayNum > daysInMonth) {
-        html.push('<div class="cal-day cal-day-empty"></div>');
-        continue;
-      }
-      var iso = viewYear + "-" + pad(viewMonth + 1) + "-" + pad(dayNum);
+      var cellDate = new Date(viewYear, viewMonth, dayNum);
+      var cellYear = cellDate.getFullYear();
+      var cellMonth = cellDate.getMonth();
+      var cellDay = cellDate.getDate();
+      var isOutside = cellMonth !== viewMonth;
+      var iso = cellYear + "-" + pad(cellMonth + 1) + "-" + pad(cellDay);
       var runs = runsByDate[iso] || [];
       var lifts = liftsByDate[iso] || [];
       var hasBriefing = Boolean(briefingsByDate[iso]);
 
       var classes = ["cal-day"];
+      if (isOutside) classes.push("cal-day-outside");
       if (iso === todayIso) classes.push("cal-day-today");
       if (iso === selectedDate) classes.push("cal-day-selected");
       if (hasBriefing) classes.push("cal-day-has-briefing");
@@ -124,7 +126,7 @@
       var dot = hasBriefing ? '<span class="cal-briefing-dot" title="Daily briefing available"></span>' : "";
       html.push(
         '<div class="' + classes.join(" ") + '" data-date="' + iso + '">' +
-          '<div class="cal-day-head"><span class="cal-day-num">' + dayNum + '</span>' + dot + '</div>' +
+          '<div class="cal-day-head"><span class="cal-day-num">' + cellDay + '</span>' + dot + '</div>' +
           '<div class="cal-pills">' + pills.join("") + '</div>' +
         '</div>'
       );
