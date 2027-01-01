@@ -16,6 +16,7 @@ STRENGTH_DIR = DATA_DIR / "strength"
 HEALTH_DIR = DATA_DIR / "health"
 COACHING_DIR = DATA_DIR / "coaching"
 WEATHER_DIR = DATA_DIR / "weather"
+SHOES_DIR = DATA_DIR / "shoes"
 CONFIG_PATH = DATA_DIR / "config.json"
 
 

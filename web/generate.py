@@ -19,6 +19,7 @@ raw GPS coordinates are intentionally omitted from generated HTML.
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import subprocess
 import sys
@@ -31,7 +32,7 @@ if str(ROOT_DIR / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT_DIR / "scripts"))
 
 from config import DATA_DIR, ROOT_DIR, RUNS_DIR, load_config
-from web.data import load_merged_runs
+from web.data import load_merged_runs, load_shoe_summary
 from web.formatting import trim_gps_polyline  # noqa: F401 (re-exported)
 from web.render_dashboard import (
     load_briefings,
@@ -43,8 +44,27 @@ from web.render_dashboard import (
 from web.render_index import render_index_page
 from web.render_lift import load_all_lift_sessions, render_lift_page, render_lifts_index_page
 from web.render_run import render_run_page
+from web.render_shoes import render_shoes_page
 
 ASSETS_SRC_DIR = Path(__file__).resolve().parent / "assets"
+
+
+def write_pwa_manifest(out_dir: Path) -> None:
+    manifest = {
+        "name": "Training Coach",
+        "short_name": "Coach",
+        "description": "Running & strength training dashboard, reports, and shoe tracker.",
+        "start_url": "./index.html",
+        "scope": "./",
+        "display": "standalone",
+        "background_color": "#0f1115",
+        "theme_color": "#0f1115",
+        "icons": [
+            {"src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png"},
+            {"src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png"},
+        ],
+    }
+    (out_dir / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
 
 
 def copy_static_assets(out_dir: Path) -> None:
@@ -115,6 +135,7 @@ def main() -> None:
     checkins = load_checkins(DATA_DIR)
     lifts_by_date = load_strength_lifts(DATA_DIR, briefings)
     lift_sessions, strength_log = load_all_lift_sessions(DATA_DIR)
+    shoe_summary = load_shoe_summary()
 
     # Attach difficulty tone to calendar lifts & surface historical lifts
     diff_to_tone = {"light": "blue", "moderate": "green", "challenging": "amber", "hard": "accent", "very hard": "red"}
@@ -144,6 +165,8 @@ def main() -> None:
             }]
 
     copy_static_assets(out_dir)
+    write_pwa_manifest(out_dir)
+    (out_dir / "shoes.html").write_text(render_shoes_page(), encoding="utf-8")
     (out_dir / "index.html").write_text(
         render_dashboard_page(
             runs=runs,
@@ -152,6 +175,7 @@ def main() -> None:
             lifts_by_date=lifts_by_date,
             athlete_name=athlete_name,
             strength_sheet_id=strength_sheet_id,
+            shoe_summary=shoe_summary,
         ),
         encoding="utf-8",
     )

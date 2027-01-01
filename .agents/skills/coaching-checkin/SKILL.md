@@ -19,10 +19,11 @@ Always read before coaching or updating plans:
 Match depth to the request — **Full Check-In** (periodic review, weekly/monthly progress, or broad plan overhaul) vs. **Ad Hoc Check-In** (post-workout debrief, single-session issue, or quick training/recovery question):
 
 1. **Sync:**
-   - **Full check-in:** Run all six:
+   - **Full check-in:** Run all seven:
      - `python3 scripts/import_fit_files.py --from-gdrive`
      - `python3 scripts/augment_weather_hr.py` (if runs were added or lack weather)
      - `python3 scripts/compute_run_metrics.py`
+     - `python3 scripts/compute_shoe_mileage.py`
      - `python3 scripts/fetch_weather_forecast.py`
      - `python3 scripts/sync_strength.py`
      - `python3 scripts/sync_health.py`
@@ -33,7 +34,7 @@ Match depth to the request — **Full Check-In** (periodic review, weekly/monthl
      - Compare qualifying runs (≥2 mi, excluding special/handicapped run types per `data/profile.md`) at matched `normalized_average_heartrate` against the latest `data/coaching/checkin_*.md` baseline on `pace_min_per_mi` and `aerobic_efficiency_normalized`.
      - Check flat-run power ratio (`average_watts / average_speed`) against `data/profile.md` (and `summary.latest_weight` in `data/health/health_metrics.json`) to separate weight/sensor shifts from fitness gains.
      - Grade planned vs. actual for the completed ISO week (Mon–Sun) against the active plan's weekly blocks in `data/coaching/`.
-     - Review weekly mileage (`data/runs/weekly_summary.csv`), HR zone mix, shoe mileage, strength consistency (`data/strength/strength_log.json`), and health/recovery trends (`data/health/health_metrics.json` `summary`: 7d vs. 28d averages for steps, active energy, VO2 max, resting HR, HRV, weight, and any newly populated tabs like sleep or nutrition).
+     - Review weekly mileage (`data/runs/weekly_summary.csv`), HR zone mix, shoe mileage (`data/shoes/summary.json` — surface a one-line alert whenever an active shoe crosses 80% `approaching` or 100% `overdue` of `max_miles`), strength consistency (`data/strength/strength_log.json`), and health/recovery trends (`data/health/health_metrics.json` `summary`: 7d vs. 28d averages for steps, active energy, VO2 max, resting HR, HRV, weight, and any newly populated tabs like sleep or nutrition).
      - Check week-over-week mileage spikes (>10–15%) and deload signals (3–4+ consecutive build weeks, declining aerobic efficiency, elevated resting HR / suppressed HRV / poor sleep when available, recurring skips, or fatigue/form-breakdown `Notes`), and note any cutback or next-week priorities.
    - **Ad hoc check-in:** Focus on the specific session or question. When diagnosing recurring fatigue, skips, or multi-month patterns, check historical logs (`data/strength/strength_workouts.csv`, `data/runs/activities.json`, `data/health/health_metrics.json`) in addition to recent `strength_log.json` / `weekly_summary.csv`.
 3. **Persist:**

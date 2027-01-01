@@ -15,6 +15,7 @@ from .formatting import (
     fmt_pace,
     fmt_short_date,
     fmt_zone_time,
+    render_pwa_head,
     render_topbar,
     trend_badge,
 )
@@ -435,11 +436,20 @@ def render_run_page(
     )
     hr_val_style = f"font-size:18px;color:{hr_col};" if hr_col else "font-size:18px;"
 
+    shoe_name = run.get("shoe_name")
+    shoe_mi = run.get("shoe_total_miles")
+    if shoe_name and shoe_mi is not None:
+        shoe_sub = f" · 👟 {esc(shoe_name)} ({shoe_mi:.1f} mi)"
+    elif shoe_name:
+        shoe_sub = f" · 👟 {esc(shoe_name)}"
+    else:
+        shoe_sub = ""
+
     return f"""<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {render_pwa_head(root="../")}
   <title>{name} · {fmt_short_date(run.get("start_date_local") or run.get("date"))}</title>
   <script>(function(){{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}})();</script>
   <link rel="stylesheet" href="../assets/style.css">
@@ -452,7 +462,7 @@ def render_run_page(
     <header class="hero">
       <div class="hero-header">
         <h1>{name}</h1>
-        <div class="hero-kicker">{esc(date_label)}{f" · {weather_icon}{esc(weather_sub)}" if weather_sub else ""}</div>
+        <div class="hero-kicker">{esc(date_label)}{f" · {weather_icon}{esc(weather_sub)}" if weather_sub else ""}{shoe_sub}</div>
       </div>
       <div class="hero-stats">
         <div class="stat-box">

@@ -3,7 +3,7 @@
 Generic running & strength coaching framework backed by Google Workspace (`gdrive`, `gsheets`, `gcalendar`). All athlete-specific config, profile, plans, and logs live under `data/` (override via `TRAINING_COACH_DATA_DIR`), keeping `AGENTS.md`, `.agents/skills/`, and `scripts/` shareable.
 
 ## Mode Guardrails
-- **Coaching, check-ins, strength sheet, or calendar briefings:** Use the matching workspace skill (`coaching-checkin`, `strength-sheet`, `daily-briefing`), read only `data/` (`data/profile.md`, `data/config.json`, `data/coaching/`, `data/runs/`, `data/strength/`, `data/health/`, `data/weather/`, `data/briefings/`), and run `scripts/`. **Do not inspect `scripts/` source code** unless a script fails or the user asks for code/workflow changes.
+- **Coaching, check-ins, strength sheet, or calendar briefings:** Use the matching workspace skill (`coaching-checkin`, `strength-sheet`, `daily-briefing`), read only `data/` (`data/profile.md`, `data/config.json`, `data/coaching/`, `data/runs/`, `data/strength/`, `data/health/`, `data/weather/`, `data/briefings/`, `data/shoes/`), and run `scripts/`. **Do not inspect `scripts/` source code** unless a script fails or the user asks for code/workflow changes.
 - **Code, workflow, or structural updates:** Edit `scripts/`, `automations/`, `templates/`, `AGENTS.md`, or `.agents/skills/`. **Do not run data sync scripts or read `data/`** unless needed to check a schema or debug a data issue.
 
 ## Google Workspace Scope Guardrails
@@ -19,7 +19,9 @@ Run from repo root (zero external dependencies; reads `data/config.json`):
 ```bash
 python3 scripts/import_fit_files.py --from-gdrive   # Pull new HealthFit .fit runs -> data/runs/activities.json + weekly_summary.csv
 python3 scripts/compute_run_metrics.py              # Compute run metrics (Relative Effort, TRIMP) -> data/runs/run_metrics.{json,csv}
-python3 web/generate.py                             # Generate static site (dashboard, run reports, check-ins); --publish to push
+python3 scripts/compute_shoe_mileage.py             # Auto-assign default shoe & compute mileage -> data/shoes/summary.json
+python3 scripts/shoes.py status                     # CLI helper for shoe rotation (add, retire, set-default, assign, status)
+python3 web/generate.py                             # Generate static site (dashboard, run reports, check-ins, shoes PWA); --publish to push
 python3 scripts/augment_weather_hr.py               # Fetch Open-Meteo weather -> data/runs/runs_weather_normalized.{csv,json}
 python3 scripts/fetch_weather_forecast.py           # Fetch 7-day Open-Meteo forecast & run feasibility -> data/weather/forecast.json
 python3 scripts/sync_strength.py                    # Sync Google Sheet strength tracker -> data/strength/strength_log.json

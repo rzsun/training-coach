@@ -1,0 +1,15 @@
+[
+  {
+    "id": "asics-novablast-5",
+    "brand": "ASICS",
+    "model": "Novablast 5",
+    "name": "ASICS Novablast 5",
+    "status": "active",
+    "is_default": true,
+    "initial_miles": 0,
+    "max_miles": 400,
+    "acquired_date": "2026-01-01",
+    "retired_date": null,
+    "notes": "Daily easy and long runs"
+  }
+]

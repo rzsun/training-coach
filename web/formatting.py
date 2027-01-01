@@ -125,6 +125,21 @@ def decoupling_badge(pct: float | None, status: str | None) -> str:
     return f'<span class="badge {cls}">{pct:+.1f}% · {label}</span>'
 
 
+def render_pwa_head(root: str = "") -> str:
+    """Render iOS & standard PWA meta tags, manifest link, and icons."""
+    return (
+        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+        '  <meta name="apple-mobile-web-app-capable" content="yes">\n'
+        '  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n'
+        '  <meta name="apple-mobile-web-app-title" content="Training Coach">\n'
+        '  <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">\n'
+        '  <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">\n'
+        f'  <link rel="manifest" href="{root}manifest.json">\n'
+        f'  <link rel="apple-touch-icon" sizes="180x180" href="{root}assets/apple-touch-icon.png">\n'
+        f'  <link rel="icon" type="image/png" sizes="192x192" href="{root}assets/icon-192.png">'
+    )
+
+
 def render_topbar(active: str, root: str = "", is_detail: bool = False) -> str:
     """Render the unified site navigation bar.
 

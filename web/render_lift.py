@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 from typing import Any
 
-from .formatting import esc, fmt_short_date, render_topbar
+from .formatting import esc, fmt_short_date, render_pwa_head, render_topbar
 
 # Exercise tier classifier (matches scripts/compute_strength_metrics.py)
 _TIER2_OVERRIDE_RE = re.compile(
@@ -303,7 +303,7 @@ def render_lifts_index_page(sessions: list[dict[str, Any]], strength_log: dict[s
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {render_pwa_head(root="../")}
   <title>Lift Reports</title>
   <script>(function(){{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}})();</script>
   <link rel="stylesheet" href="../assets/style.css">
@@ -395,7 +395,7 @@ def render_lift_page(sess: dict[str, Any], prev_wk: str | None, next_wk: str | N
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {render_pwa_head(root="../")}
   <title>{esc(sess.get('label') or f'Week of {wk}')} — Lift Report</title>
   <script>(function(){{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}})();</script>
   <link rel="stylesheet" href="../assets/style.css">

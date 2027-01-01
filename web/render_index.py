@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 import json
 from typing import Any
 
-from .formatting import esc, fmt_num, fmt_pace, fmt_short_date, render_topbar, trend_badge
+from .formatting import esc, fmt_num, fmt_pace, fmt_short_date, render_pwa_head, render_topbar, trend_badge
 
 
 def _build_weekly_series(runs: list[dict[str, Any]]) -> list[list[Any]]:
@@ -206,7 +206,7 @@ def render_index_page(runs: list[dict[str, Any]], athlete_name: str) -> str:
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {render_pwa_head(root="../")}
   <title>Run Reports</title>
   <script>(function(){{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}})();</script>
   <link rel="stylesheet" href="../assets/style.css">
@@ -217,7 +217,10 @@ def render_index_page(runs: list[dict[str, Any]], athlete_name: str) -> str:
   <div class="container">
     {render_topbar("runs", root="../", is_detail=False)}
     <header class="hero">
-      <h1>Run Reports</h1>
+      <div class="hero-header">
+        <h1>Run Reports</h1>
+        <a class="pill-link" href="../shoes.html">👟 Shoe Rotation →</a>
+      </div>
       <div class="hero-stats">
         <div class="stat-box">
           <div class="stat-label">Last 7 Days</div>

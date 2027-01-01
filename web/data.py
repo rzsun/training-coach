@@ -11,8 +11,30 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR / "scripts") not in sys.path:
     sys.path.insert(0, str(ROOT_DIR / "scripts"))
 
-from config import RUNS_DIR
+from config import RUNS_DIR, SHOES_DIR
 from web.formatting import trim_gps_polyline
+
+
+def load_shoe_summary() -> dict[str, Any]:
+    """Load data/shoes/summary.json if present."""
+    path = SHOES_DIR / "summary.json"
+    if not path.exists():
+        return {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+
+
+def load_shoe_assignments() -> dict[str, str]:
+    """Load data/shoes/assignments.json if present."""
+    path = SHOES_DIR / "assignments.json"
+    if not path.exists():
+        return {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
 
 
 def decode_polyline(encoded: str) -> list[tuple[float, float]]:
@@ -72,6 +94,14 @@ def load_merged_runs() -> list[dict[str, Any]]:
         for w in json.loads(weather_path.read_text(encoding="utf-8")):
             weather_by_id[str(w.get("id"))] = w
 
+    shoe_assignments = load_shoe_assignments()
+    shoe_summary = load_shoe_summary()
+    shoe_by_id: dict[str, dict[str, Any]] = {
+        str(s.get("id")): s
+        for s in shoe_summary.get("shoes", [])
+        if s.get("id")
+    }
+
     merged: list[dict[str, Any]] = []
     for m in metrics:
         rid = str(m.get("id"))
@@ -82,6 +112,15 @@ def load_merged_runs() -> list[dict[str, Any]]:
             **w,
             **m,  # run_metrics takes precedence for computed fields
         }
+        sid = shoe_assignments.get(rid)
+        if sid:
+            s_info = shoe_by_id.get(sid, {})
+            combined["shoe_id"] = sid
+            combined["shoe_name"] = str(
+                s_info.get("name") or f"{s_info.get('brand', '')} {s_info.get('model', '')}".strip() or sid
+            )
+            if s_info.get("total_miles") is not None:
+                combined["shoe_total_miles"] = float(s_info["total_miles"])
         combined["route_points"] = _extract_trimmed_route(a)
         # Strip raw GPS coordinates so they never leak into static HTML
         combined.pop("start_latlng", None)
