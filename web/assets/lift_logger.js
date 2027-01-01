@@ -13,7 +13,7 @@
   } = window.HC;
 
   const LOG_PATH = 'data/strength/strength_log.json';
-  const DRAFT_PREFIX = 'tc_lift_draft_';
+  const DRAFT_PREFIX = 'hc_lift_draft_';
 
   const state = {
     log: null,        // full parsed strength_log.json

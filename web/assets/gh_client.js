@@ -2,9 +2,9 @@
   'use strict';
 
   const STORAGE_KEYS = {
-    token: 'tc_gh_token',
-    repo: 'tc_gh_repo',
-    branch: 'tc_gh_branch',
+    token: 'hc_gh_token',
+    repo: 'hc_gh_repo',
+    branch: 'hc_gh_branch',
   };
 
   const $ = (id) => document.getElementById(id);
