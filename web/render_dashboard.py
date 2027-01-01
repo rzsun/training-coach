@@ -1,4 +1,4 @@
-"""Render the main Training Coach dashboard (index.html) and check-in pages."""
+"""Render the main Hybrid Coach dashboard (index.html) and check-in pages."""
 
 from __future__ import annotations
 
@@ -438,7 +438,7 @@ def render_dashboard_page(
     strength_sheet_id: str | None = None,
     shoe_summary: dict[str, Any] | None = None,
 ) -> str:
-    """Render the main Training Coach dashboard (index.html)."""
+    """Render the main Hybrid Coach dashboard (index.html)."""
     today = date.today()
     today_iso = today.strftime("%Y-%m-%d")
     cur_monday = today - timedelta(days=today.weekday())
@@ -572,7 +572,7 @@ def render_dashboard_page(
 <head>
   <meta charset="utf-8">
   {render_pwa_head(root="")}
-  <title>Training Coach</title>
+  <title>Hybrid Coach</title>
   <script>(function(){{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}})();</script>
   <link rel="stylesheet" href="assets/style.css">
   <script src="assets/theme.js" defer></script>

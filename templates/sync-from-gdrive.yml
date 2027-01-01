@@ -32,7 +32,7 @@ jobs:
         env:
           GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
           GDRIVE_SYNC_FOLDER_ID: ${{ secrets.GDRIVE_SYNC_FOLDER_ID }}
-          GDRIVE_SYNC_BUNDLE_NAME: ${{ vars.GDRIVE_SYNC_BUNDLE_NAME || 'training-coach-sync.tar.gz' }}
+          GDRIVE_SYNC_BUNDLE_NAME: ${{ vars.GDRIVE_SYNC_BUNDLE_NAME || 'hybrid-coach-sync.tar.gz' }}
         run: |
           python3 - <<'PY'
           import json
@@ -79,7 +79,7 @@ jobs:
           )
           dl.raise_for_status()
 
-          tar_path = Path("/tmp/training-coach-sync.tar.gz")
+          tar_path = Path("/tmp/hybrid-coach-sync.tar.gz")
           tar_path.write_bytes(dl.content)
 
           # Safely extract only allowed paths into the repo root

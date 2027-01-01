@@ -10,9 +10,9 @@
     "training_calendar_name": "Training"
   },
   "reports": {
-    "repo_dir": "../training-coach-data",
-    "github_repo": "your-username/training-coach-data",
-    "base_url": "https://your-username.github.io/training-coach-data"
+    "repo_dir": "../hybrid-coach-data",
+    "github_repo": "your-username/hybrid-coach-data",
+    "base_url": "https://your-username.github.io/hybrid-coach-data"
   },
   "hr_zones_bpm": {
     "z1_max": 125,

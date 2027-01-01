@@ -45,7 +45,7 @@ def render_shoes_page() -> str:
 <head>
   <meta charset="utf-8">
   {render_pwa_head(root="")}
-  <title>Shoes — Training Coach</title>
+  <title>Shoes — Hybrid Coach</title>
   <script>(function(){{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}})();</script>
   <link rel="stylesheet" href="assets/style.css">
   <script src="assets/theme.js" defer></script>
@@ -78,7 +78,7 @@ def render_shoes_page() -> str:
         <div class="form-grid">
           <div class="form-field">
             <label for="gh-repo">Repository (owner/repo)</label>
-            <input id="gh-repo" class="form-input" type="text" required placeholder="username/training-coach-data" autocomplete="off" autocapitalize="none" spellcheck="false">
+            <input id="gh-repo" class="form-input" type="text" required placeholder="username/hybrid-coach-data" autocomplete="off" autocapitalize="none" spellcheck="false">
           </div>
           <div class="form-field">
             <label for="gh-branch">Branch</label>

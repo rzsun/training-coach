@@ -1,7 +1,7 @@
-"""Shared configuration and path resolution for training-coach scripts.
+"""Shared configuration and path resolution for hybrid-coach scripts.
 
 Personal data, goals, and Google Workspace IDs live under `data/` (or the path
-specified by the `TRAINING_COACH_DATA_DIR` environment variable), keeping all
+specified by the `HYBRID_COACH_DATA_DIR` environment variable), keeping all
 scripts and agent scaffolding completely generic and shareable.
 """
 
@@ -10,7 +10,11 @@ import os
 from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = Path(os.environ.get("TRAINING_COACH_DATA_DIR", str(ROOT_DIR / "data"))).expanduser().resolve()
+DATA_DIR = Path(
+    os.environ.get("HYBRID_COACH_DATA_DIR")
+    or os.environ.get("TRAINING_COACH_DATA_DIR")
+    or str(ROOT_DIR / "data")
+).expanduser().resolve()
 RUNS_DIR = DATA_DIR / "runs"
 STRENGTH_DIR = DATA_DIR / "strength"
 HEALTH_DIR = DATA_DIR / "health"

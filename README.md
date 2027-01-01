@@ -1,8 +1,8 @@
-# Training Coach
+# Hybrid Coach
 
 An open-source, agent-friendly running & strength coaching framework backed by Google Workspace (`gdrive`, `gsheets`, `gcalendar`) and Open-Meteo.
 
-All scripts use **Python 3 standard library only** (zero external dependencies). Athlete-specific data, configs, logs, and plans live outside the repo (via a gitignored `data/` symlink or `TRAINING_COACH_DATA_DIR`), keeping the framework completely standalone.
+All scripts use **Python 3 standard library only** (zero external dependencies). Athlete-specific data, configs, logs, and plans live outside the repo (via a gitignored `data/` symlink or `HYBRID_COACH_DATA_DIR`), keeping the framework completely standalone.
 
 ## Features
 
@@ -28,29 +28,29 @@ All scripts use **Python 3 standard library only** (zero external dependencies).
 ### 1. Clone the framework
 
 ```bash
-git clone https://github.com/rzsun/training-coach.git
-cd training-coach
+git clone https://github.com/rzsun/hybrid-coach.git
+cd hybrid-coach
 ```
 
-### 2. Create your personal data repo (`training-coach-data`)
+### 2. Create your personal data repo (`hybrid-coach-data`)
 
-Keep your personal data, plans, and generated HTML run reports in a separate **private** GitHub repository (e.g. `training-coach-data`):
+Keep your personal data, plans, and generated HTML run reports in a separate **private** GitHub repository (e.g. `hybrid-coach-data`):
 
-1. Create a new private repository named `training-coach-data` on GitHub and clone it alongside `training-coach`:
+1. Create a new private repository named `hybrid-coach-data` on GitHub and clone it alongside `hybrid-coach`:
    ```bash
-   git clone https://github.com/<your-user>/training-coach-data.git ../training-coach-data
-   mkdir -p ../training-coach-data/data
+   git clone https://github.com/<your-user>/hybrid-coach-data.git ../hybrid-coach-data
+   mkdir -p ../hybrid-coach-data/data
    ```
-2. Link it to `training-coach` via a symlink or environment variable:
+2. Link it to `hybrid-coach` via a symlink or environment variable:
    ```bash
    # Option A: Symlink (recommended — works automatically with all scripts and agent skills)
-   ln -s ../training-coach-data/data data
+   ln -s ../hybrid-coach-data/data data
 
    # Option B: Environment variable
-   export TRAINING_COACH_DATA_DIR=/path/to/training-coach-data/data
+   export HYBRID_COACH_DATA_DIR=/path/to/hybrid-coach-data/data
    ```
 
-> `data/` is listed in `.gitignore`, so your personal files will never be committed to `training-coach`.
+> `data/` is listed in `.gitignore`, so your personal files will never be committed to `hybrid-coach`.
 
 ### 3. Configure `data/config.json` and `data/profile.md`
 
@@ -67,15 +67,15 @@ Edit `data/config.json` with your details:
 - `google.strength_sheet_id`: Google Sheet ID for your strength tracker
 - `google.health_metrics_sheet_id`: Google Sheet ID for HealthFit's Health Metrics export
 - `google.training_calendar_id`: Dedicated Google Calendar ID for daily training briefings
-- `google.sync_drive_folder_id` *(optional)*: Google Drive folder ID for uploading `training-coach-sync.tar.gz` (used for remote automation sync via GitHub Actions)
+- `google.sync_drive_folder_id` *(optional)*: Google Drive folder ID for uploading `hybrid-coach-sync.tar.gz` (used for remote automation sync via GitHub Actions)
 - `hr_zones_bpm`: Your Z1–Z4 upper bounds (Z5 is above `z4_max`)
 - `commute_filter` *(optional)*: Bounding box & time window to tag commute runs separately from aerobic benchmarks
-- `reports` *(optional)*: Configure static HTML report output and GitHub Pages publishing (a relative `repo_dir` like `../training-coach-data` works both locally and in remote agent containers):
+- `reports` *(optional)*: Configure static HTML report output and GitHub Pages publishing (a relative `repo_dir` like `../hybrid-coach-data` works both locally and in remote agent containers):
   ```json
   "reports": {
-    "repo_dir": "../training-coach-data",
-    "github_repo": "<your-user>/training-coach-data",
-    "base_url": "https://<your-user>.github.io/training-coach-data",
+    "repo_dir": "../hybrid-coach-data",
+    "github_repo": "<your-user>/hybrid-coach-data",
+    "base_url": "https://<your-user>.github.io/hybrid-coach-data",
     "privacy_trim_start_m": 200,
     "privacy_trim_end_m": 200
   }
@@ -85,23 +85,23 @@ Edit `data/profile.md` with your training history, shoe rotation, HR zones, stre
 
 ### 4. Commit your data repo (and optionally enable GitHub Pages)
 
-Commit and push `data/config.json` and `data/profile.md` to `training-coach-data`:
+Commit and push `data/config.json` and `data/profile.md` to `hybrid-coach-data`:
 
 ```bash
-cd ../training-coach-data
+cd ../hybrid-coach-data
 git add data/config.json data/profile.md
 git commit -m "Initialize athlete config and profile"
 git push -u origin main
-cd ../training-coach
+cd ../hybrid-coach
 ```
 
-*(Optional — for hosted run reports)* In your `training-coach-data` repo on GitHub, go to **Settings → Pages**, set **Source** to **Deploy from a branch**, and select `main` / `/ (root)`. *(GitHub Pages on a private repo requires GitHub Pro/Team/Enterprise.)*
+*(Optional — for hosted run reports)* In your `hybrid-coach-data` repo on GitHub, go to **Settings → Pages**, set **Source** to **Deploy from a branch**, and select `main` / `/ (root)`. *(GitHub Pages on a private repo requires GitHub Pro/Team/Enterprise.)*
 
 ---
 
 ## Usage
 
-Run all commands from the `training-coach` repo root:
+Run all commands from the `hybrid-coach` repo root:
 
 ```bash
 # 1. Pull new .fit runs from Google Drive -> data/runs/activities.json + weekly_summary.csv
@@ -142,26 +142,26 @@ This repo ships with agent instructions and skills that work with Antigravity (o
 - **`AGENTS.md`**: Core rules, mode guardrails, and Google Workspace scope restrictions.
 - **`.agents/skills/coaching-checkin/`**: Interactive coaching check-ins, weekly reviews, and training plan updates.
 - **`.agents/skills/strength-sheet/`**: Inspecting and updating the Google Sheet strength tracker with double progression.
-- **`.agents/skills/daily-briefing/`**: Upserting today's and tomorrow's `Training Coach` all-day briefing events on Google Calendar.
+- **`.agents/skills/daily-briefing/`**: Upserting today's and tomorrow's `Hybrid Coach` all-day briefing events on Google Calendar.
 - **`automations/daily_sync.md`**: Zero-touch scheduled runbook (recommended 3x daily) that syncs all data, regenerates reports, updates calendar briefings, and runs a full check-in on Sunday evenings.
 
 ### Remote Automation Sync (Google Drive → GitHub Actions)
 
 If you run `automations/daily_sync.md` in a remote agent environment (e.g. Antigravity Remote) that blocks `git push`, set up Google Drive → GitHub Actions sync **before** scheduling the automation:
 
-1. **Attach both repos to your remote project:** In your remote project settings (**Resources → Add Resource → GitHub repository**), attach both `training-coach` and your personal data repo (`<your-user>/training-coach-data`).
-2. **Create a Drive sync folder** and set its folder ID as `google.sync_drive_folder_id` in `data/config.json` (then commit & push `data/config.json` to `training-coach-data`).
+1. **Attach both repos to your remote project:** In your remote project settings (**Resources → Add Resource → GitHub repository**), attach both `hybrid-coach` and your personal data repo (`<your-user>/hybrid-coach-data`).
+2. **Create a Drive sync folder** and set its folder ID as `google.sync_drive_folder_id` in `data/config.json` (then commit & push `data/config.json` to `hybrid-coach-data`).
 3. **Create a GCP service account** with the **Google Drive API** enabled (free tier; no billing account required), generate a JSON key, and share the Drive sync folder with the service account email as **Viewer** (`reader`).
-4. **Add GitHub Actions secrets** in `training-coach-data` (**Settings → Secrets and variables → Actions**):
+4. **Add GitHub Actions secrets** in `hybrid-coach-data` (**Settings → Secrets and variables → Actions**):
    - `GCP_SA_KEY`: Contents of the service account JSON key
    - `GDRIVE_SYNC_FOLDER_ID`: Your Drive sync folder ID
-5. **Add the sync workflow** to `training-coach-data` from the included template:
+5. **Add the sync workflow** to `hybrid-coach-data` from the included template:
    ```bash
-   mkdir -p ../training-coach-data/.github/workflows
-   cp templates/sync-from-gdrive.yml ../training-coach-data/.github/workflows/sync-from-gdrive.yml
+   mkdir -p ../hybrid-coach-data/.github/workflows
+   cp templates/sync-from-gdrive.yml ../hybrid-coach-data/.github/workflows/sync-from-gdrive.yml
    ```
-   Adjust the `cron` schedule in `sync-from-gdrive.yml` to run ~30 minutes after your daily automation, then commit and push it to `training-coach-data`. The workflow authenticates with `drive.readonly` scope, downloads `training-coach-sync.tar.gz`, validates tar member paths against an allowlist, extracts into the repo root, and commits/pushes changes using `GITHUB_TOKEN`.
-6. **Verify end-to-end:** Run `python3 scripts/push_sync_bundle.py` locally, then trigger **Sync from Google Drive** manually via **Actions → Run workflow** in `training-coach-data`.
+   Adjust the `cron` schedule in `sync-from-gdrive.yml` to run ~30 minutes after your daily automation, then commit and push it to `hybrid-coach-data`. The workflow authenticates with `drive.readonly` scope, downloads `hybrid-coach-sync.tar.gz`, validates tar member paths against an allowlist, extracts into the repo root, and commits/pushes changes using `GITHUB_TOKEN`.
+6. **Verify end-to-end:** Run `python3 scripts/push_sync_bundle.py` locally, then trigger **Sync from Google Drive** manually via **Actions → Run workflow** in `hybrid-coach-data`.
 
 When `google.sync_drive_folder_id` is configured, `automations/daily_sync.md` automatically runs `python3 scripts/push_sync_bundle.py`, which bundles only machine-generated files (`data/runs/`, `data/strength/`, `data/health/`, `data/weather/`, `data/briefings/`, `data/coaching/checkin_*.md`, plus `index.html`, `runs/`, `lifts/`, `checkins/`, `assets/`) so hand-edited files like `data/profile.md`, `data/config.json`, and active training plans are never overwritten.
 
@@ -170,10 +170,10 @@ When `google.sync_drive_folder_id` is configured, `automations/daily_sync.md` au
 Once setup is complete, use a prompt like the following when creating a recurring automation (e.g. 3x daily at 4:00 AM, 12:00 PM, and 8:00 PM in your local timezone), replacing `<workspace>` with the directory containing both repos:
 
 ```text
-Scheduled training sync & coaching briefing for <workspace>/training-coach.
+Scheduled training sync & coaching briefing for <workspace>/hybrid-coach.
 
-In <workspace>/training-coach:
-1. Run `ln -sfn ../training-coach-data/data data`, and run `git pull --rebase` in both `<workspace>/training-coach-data` and `<workspace>/training-coach` to pull the latest version of the repos and runbook.
+In <workspace>/hybrid-coach:
+1. Run `ln -sfn ../hybrid-coach-data/data data`, and run `git pull --rebase` in both `<workspace>/hybrid-coach-data` and `<workspace>/hybrid-coach` to pull the latest version of the repos and runbook.
 2. Read `automations/daily_sync.md` (along with `AGENTS.md`, `data/config.json`, `data/profile.md`, and the active plan in `data/coaching/`) and execute every step in `automations/daily_sync.md` verbatim.
 3. Summarize the results concisely for the user.
 ```

@@ -7,7 +7,7 @@ __pycache__/
 .venv/
 venv/
 
-# Athlete-specific data (keep in a separate repo / symlink or set TRAINING_COACH_DATA_DIR)
+# Athlete-specific data (keep in a separate repo / symlink or set HYBRID_COACH_DATA_DIR)
 data
 data/
 

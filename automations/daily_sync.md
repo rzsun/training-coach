@@ -27,7 +27,7 @@ Execute the daily zero-touch workflow from the repo root, following the rules an
 
 4. **Upsert Today's and Tomorrow's Google Calendar Briefings:**
    - Using `timezone`, `google.training_calendar_id`, `google.strength_sheet_id`, and `reports.base_url` from `data/config.json`, build the weekly scorecard (ISO Mon–Sun) from the active plan, `data/runs/runs_weather_normalized.json`, `data/runs/run_metrics.json`, `data/strength/strength_log.json`, `data/health/health_metrics.json`, and `data/weather/forecast.json`.
-   - Upsert both **today's** and **tomorrow's** `🏃 Training Coach` all-day transparent events following the `daily-briefing` skill (including clickable run report links `<reports.base_url>/runs/<id>.html` in **Weekly Recap** and `<reports.base_url>/` in the footer when `reports.base_url` is set, never prescribing a rigid day-by-day schedule, calling out any weather-unfeasible days, and on Sunday evening reflecting the completed week's wrap-up on today's event and next week's priorities/fresh `0/Y` scorecard on Monday's event).
+   - Upsert both **today's** and **tomorrow's** `🏃 Hybrid Coach` all-day transparent events following the `daily-briefing` skill (including clickable run report links `<reports.base_url>/runs/<id>.html` in **Weekly Recap** and `<reports.base_url>/` in the footer when `reports.base_url` is set, never prescribing a rigid day-by-day schedule, calling out any weather-unfeasible days, and on Sunday evening reflecting the completed week's wrap-up on today's event and next week's priorities/fresh `0/Y` scorecard on Monday's event).
    - Save each upserted briefing in Markdown to `data/briefings/YYYY-MM-DD.md` (per the `daily-briefing` skill).
 
 5. **Generate Site, Push Sync Bundle & Summarize:**

@@ -30,7 +30,7 @@ from pathlib import Path
 
 from config import DATA_DIR, ROOT_DIR, load_config
 
-DEFAULT_BUNDLE_NAME = "training-coach-sync.tar.gz"
+DEFAULT_BUNDLE_NAME = "hybrid-coach-sync.tar.gz"
 
 
 def _resolve_reports_dir(cfg: dict) -> Path | None:
@@ -43,8 +43,8 @@ def _resolve_reports_dir(cfg: dict) -> Path | None:
             return p
     if (DATA_DIR.parent / ".git").exists() and (DATA_DIR.parent / "runs").exists():
         return DATA_DIR.parent
-    if (ROOT_DIR.parent / "training-coach-data").exists():
-        return ROOT_DIR.parent / "training-coach-data"
+    if (ROOT_DIR.parent / "hybrid-coach-data").exists():
+        return ROOT_DIR.parent / "hybrid-coach-data"
     return None
 
 
@@ -116,7 +116,7 @@ def main() -> int:
         print(f"Target Drive folder ID: {folder_id or '(not configured)'}")
         return 0
 
-    with tempfile.TemporaryDirectory(prefix="training-coach-sync-") as tmpdir:
+    with tempfile.TemporaryDirectory(prefix="hybrid-coach-sync-") as tmpdir:
         tar_path = Path(tmpdir) / bundle_name
         with tarfile.open(tar_path, "w:gz") as tf:
             for src, arcname in items:

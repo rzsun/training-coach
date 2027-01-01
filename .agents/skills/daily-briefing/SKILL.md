@@ -1,6 +1,6 @@
 ---
 name: daily-briefing
-description: Create or update the daily Training Coach calendar briefing event on Google Calendar (google.training_calendar_id) with the weekly scorecard, recap, and coaching notes.
+description: Create or update the daily Hybrid Coach calendar briefing event on Google Calendar (google.training_calendar_id) with the weekly scorecard, recap, and coaching notes.
 ---
 
 # Daily Calendar Briefing (`google.training_calendar_id`)
@@ -8,9 +8,9 @@ description: Create or update the daily Training Coach calendar briefing event o
 **Scope guardrail:** Only read `data/` (`data/config.json`, `data/coaching/`, `data/runs/`, `data/strength/`, `data/health/`, `data/weather/`, `data/briefings/`) and run `gcalendar`. Do not inspect `scripts/` source code unless a command errors.
 
 ## Event Spec
-- **Title:** `🏃 Training Coach` (short for watch/lock screen).
+- **Title:** `🏃 Hybrid Coach` (short for watch/lock screen).
 - **Color:** `--color 6` (Tangerine / running orange).
-- **Upsert (Today & Tomorrow):** Upsert the `🏃 Training Coach` all-day transparent event for **both `<TODAY>` and `<TOMORROW>`** so the athlete can see what is coming up tomorrow the night before:
+- **Upsert (Today & Tomorrow):** Upsert the `🏃 Hybrid Coach` all-day transparent event for **both `<TODAY>` and `<TOMORROW>`** so the athlete can see what is coming up tomorrow the night before:
   - For each target date (`<DATE>`, with `<NEXT_DATE>` = `<DATE> + 1 day`), check `gcalendar readonly events --cal <id> --date <DATE> --json`; update in place if present, otherwise create an all-day transparent event (`--all-day --start <DATE> --end <NEXT_DATE> --transparency transparent --color 6`).
   - Also write each upserted date's briefing in Markdown to `data/briefings/<DATE>.md` (creating `data/briefings/` if needed) using `## 📊 **Weekly Scorecard** *(X.X mi)*`, `## 🧠 **Coaching Notes**`, and `## 🏃 **Weekly Recap**` with `- ` bullets, so daily briefings are archived cleanly in `data/` and rendered by `web/generate.py`.
   - **Same ISO week (Mon–Sat):** `<TODAY>` and `<TOMORROW>` share the same current-week scorecard, recap, and coaching notes (tomorrow's event will be refreshed again in place once it becomes today).

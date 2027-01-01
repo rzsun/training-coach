@@ -52,7 +52,7 @@ ASSETS_SRC_DIR = Path(__file__).resolve().parent / "assets"
 
 def write_pwa_manifest(out_dir: Path) -> None:
     manifest = {
-        "name": "Training Coach",
+        "name": "Hybrid Coach",
         "short_name": "Coach",
         "description": "Running & strength training dashboard, reports, and shoe tracker.",
         "start_url": "./index.html",
@@ -103,8 +103,8 @@ def main() -> None:
         default_out = str(Path(configured_out).expanduser().resolve())
     elif (DATA_DIR.parent / ".git").exists() and (DATA_DIR.parent / "runs").exists():
         default_out = str(DATA_DIR.parent.resolve())
-    elif (ROOT_DIR.parent / "training-coach-data").exists():
-        default_out = str((ROOT_DIR.parent / "training-coach-data").resolve())
+    elif (ROOT_DIR.parent / "hybrid-coach-data").exists():
+        default_out = str((ROOT_DIR.parent / "hybrid-coach-data").resolve())
     elif configured_out:
         default_out = configured_out
     else:

@@ -131,7 +131,7 @@ def render_pwa_head(root: str = "") -> str:
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
         '  <meta name="apple-mobile-web-app-capable" content="yes">\n'
         '  <meta name="apple-mobile-web-app-status-bar-style" content="default">\n'
-        '  <meta name="apple-mobile-web-app-title" content="Training Coach">\n'
+        '  <meta name="apple-mobile-web-app-title" content="Hybrid Coach">\n'
         '  <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">\n'
         '  <meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">\n'
         f'  <link rel="manifest" href="{root}manifest.json">\n'

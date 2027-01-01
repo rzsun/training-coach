@@ -18,7 +18,7 @@ def render_lift_logger_page() -> str:
 <head>
   <meta charset="utf-8">
   {render_pwa_head(root="../")}
-  <title>Log Lifts — Training Coach</title>
+  <title>Log Lifts — Hybrid Coach</title>
   <script>(function(){{var t=localStorage.getItem('theme');if(t)document.documentElement.setAttribute('data-theme',t);}})();</script>
   <link rel="stylesheet" href="../assets/style.css">
   <script src="../assets/theme.js" defer></script>
@@ -40,13 +40,13 @@ def render_lift_logger_page() -> str:
     <section id="setup-card" class="section hidden">
       <h2>Connect to GitHub</h2>
       <p class="stat-sub" style="margin-bottom:14px;">
-        Uses the same fine-grained GitHub PAT as Shoes (scoped to <code>training-coach-data</code> with <strong>Contents: Read and write</strong>). Stored only in this device&rsquo;s <code>localStorage</code>.
+        Uses the same fine-grained GitHub PAT as Shoes (scoped to <code>hybrid-coach-data</code> with <strong>Contents: Read and write</strong>). Stored only in this device&rsquo;s <code>localStorage</code>.
       </p>
       <form id="setup-form">
         <div class="form-grid">
           <div class="form-field">
             <label for="cfg-repo">GitHub Repo (owner/repo)</label>
-            <input id="cfg-repo" class="form-input" type="text" placeholder="username/training-coach-data" required autocomplete="off" autocapitalize="off">
+            <input id="cfg-repo" class="form-input" type="text" placeholder="username/hybrid-coach-data" required autocomplete="off" autocapitalize="off">
           </div>
           <div class="form-field">
             <label for="cfg-branch">Branch</label>
