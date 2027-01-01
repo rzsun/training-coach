@@ -110,14 +110,14 @@
         pills.push(
           '<a class="cal-pill cal-pill-run"' + toneStyle(r.tone) + ' href="runs/' + encodeURIComponent(r.id) + '.html" title="' +
           String(r.name || "Run").replace(/"/g, "&quot;") + '">' +
-          '🏃 ' + Number(r.dist || 0).toFixed(1) + ' mi</a>'
+          '<span class="cal-pill-icon">🏃 </span>' + Number(r.dist || 0).toFixed(1) + '<span class="cal-pill-unit"> mi</span></a>'
         );
       });
       lifts.forEach(function (l) {
         var wk = l.week_of ? 'lifts/' + encodeURIComponent(l.week_of) + '.html' : 'lifts/index.html';
         pills.push(
           '<a class="cal-pill cal-pill-lift"' + toneStyle(l.tone) + ' href="' + wk + '" title="' +
-          String(l.summary || "Strength").replace(/"/g, "&quot;") + '">🏋️ Lift</a>'
+          String(l.summary || "Strength").replace(/"/g, "&quot;") + '"><span class="cal-pill-icon">🏋️ </span>Lift</a>'
         );
       });
 
